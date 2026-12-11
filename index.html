@@ -172,7 +172,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h45</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h50</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -183,7 +183,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <label>Heure (facultatif)<input id="f-time" type="time"></label>
     <label>Durée<select id="f-dur"><option value="">—</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">1h</option><option value="90">1h30</option><option value="120">2h</option><option value="180">3h</option><option value="240">4h</option><option value="480">1 jour</option></select></label>
     <label>Type reporting<select id="f-type"></select></label>
-    <label>Étiquette<select id="f-tag"><option value="">—</option><option>jira</option><option>reunion</option><option>organisation</option><option>slack</option><option>mails</option></select></label>
+    <label>Étiquette<select id="f-tag"><option value="">—</option><option>jira</option><option>reunion</option><option>organisation</option><option>slack</option><option>mails</option><option>tache</option></select></label>
     <button class="btn" id="f-go">Ajouter</button>
     <p class="hint" id="f-hint"></p>
   </form>
@@ -255,7 +255,7 @@ async function api(path,opt={}){
 function folderOf(t){return LIST_FOLDER[t.list?.id]||t.folder?.id}
 function typeOf(t){const f=(t.custom_fields||[]).find(c=>c.name==='Type reporting'); if(!f||f.value==null||f.value==='') return '';
   const o=(f.type_config?.options||[]).find(o=>o.id===f.value||o.orderindex==f.value); return o?.name||'';}
-const TAGS=['jira','reunion','organisation','slack','mails'];
+const TAGS=['jira','reunion','organisation','slack','mails','tache'];
 function norm(t){return {due_date_time:t.due_date_time,tags:(t.tags||[]).map(x=>x.name),id:t.id,name:t.name,url:t.url,status:t.status?.status||'',priority:t.priority?.priority||'',due_date:t.due_date,start_date:t.start_date,time_estimate:t.time_estimate,date_closed:t.date_closed,list:t.list,folder:t.folder,type:typeOf(t)};}
 
 const now=()=>new Date();
@@ -273,7 +273,7 @@ const end=t=>t.start_date?(due(t)??(+t.start_date+dur(t))):(due(t)?due(t)+dur(t)
 // Échéance sans horaire (ClickUp la stocke à minuit ou 4h du matin)
 const allDay=t=>{if(t.start_date||!t.due_date) return false; if(t.due_date_time===false) return true; if(t.due_date_time===true) return false; const d=new Date(+t.due_date); return d.getMinutes()===0&&(d.getHours()===0||d.getHours()===4);};
 const when=t=>start(t)??due(t);
-const TAG_COL={jira:'#7d9e78',reunion:'#d9772f',organisation:'#b39a72',slack:'#8a7db8',mails:'#6f9cb8'};
+const TAG_COL={jira:'#7d9e78',reunion:'#d9772f',organisation:'#b39a72',slack:'#8a7db8',mails:'#6f9cb8',tache:'#c9a227'};
 const tagCol=t=>TAG_COL[t.tags.find(g=>TAG_COL[g])]||'#a7aaa3';
 const nextWorkday=()=>{const d=dayStart(now()); do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6); return d;};
 const dayOf=t=>due(t)?+dayStart(due(t)):null;
