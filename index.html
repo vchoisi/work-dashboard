@@ -78,6 +78,9 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 .empty{color:var(--mut);padding:12px 0;border-top:1px solid var(--line)}
 .fresh{font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
+.ppd summary{display:flex;align-items:baseline;gap:12px;cursor:pointer;list-style:none;margin:4px 0 12px;min-height:44px}.ppd summary::-webkit-details-marker{display:none}
+.ppd summary h2{font-size:20px}.ppd summary::before{content:"▾";color:var(--mut);font-size:16px;transition:transform .2s}.ppd:not([open]) summary::before{transform:rotate(-90deg)}
+.plan{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.plan .t{font-size:15px}
 .kpi[aria-expanded=true]{border-color:var(--co2);box-shadow:0 0 0 1px var(--co2)}
 .kdet{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:6px 16px 10px;margin:-12px 0 24px}
 .kdet h3{font-size:16px;margin:8px 0 4px}
@@ -167,11 +170,12 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 15h45</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h05</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
     <label>Projet<select id="f-list"></select></label>
+    <label>Statut<select id="f-st"><option selected>à faire</option><option>en cours</option><option>achevé</option></select></label>
     <label>Priorité<select id="f-pr"><option value="">Aucune</option><option value="urgent">Urgente</option><option value="high">Haute</option><option value="normal" selected>Normale</option><option value="low">Basse</option></select></label>
     <label>Échéance<input id="f-due" type="date"></label>
     <label>Heure (facultatif)<input id="f-time" type="time"></label>
@@ -184,11 +188,12 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
   <section data-view="jour">
     <div class="kpis" id="kpis"></div>
     <div class="kdet" id="kdet" hidden></div>
-    <h2 style="font-size:22px;margin:4px 0 12px">Tâches prioritaires par projet</h2>
-    <div class="pp" id="pp"></div>
+    <details class="ppd" id="ppd" open><summary><h2>Tâches prioritaires par projet</h2><span class="sub" style="display:inline" id="ppd-s"></span></summary>
+    <div class="pp" id="pp"></div></details>
     <div class="next" id="next">
       <h2>Préparer ma prochaine journée <small class="sub" style="display:inline" id="next-d"></small></h2>
       <p class="sub" id="next-load"></p>
+      <div id="next-plan"></div>
       <div class="grid2">
         <div><h3>À reporter <small class="sub" style="display:inline">non terminées aujourd'hui ou en retard</small></h3><div id="next-carry"></div></div>
         <div><h3>À ajouter <small class="sub" style="display:inline">parmi les tâches prioritaires sans date</small></h3><div id="next-pick"></div></div>
@@ -312,7 +317,8 @@ function render(){
   // Actions prioritaires : urgente ou haute, prévues aujourd'hui ou en retard
   const prioToday=openCur.filter(t=>hp(t)&&due(t)&&due(t)<t1).sort(byPr);
   const timed=agenda.filter(t=>!allDay(t)), leftSlots=timed.filter(t=>!isDone(t)&&(span(t)?.[1]??0)>=+now());
-  const K=[['slots',leftSlots,'créneaux restants'],['prio',prioToday,'actions prioritaires'],['late',lateCur,'en retard',lateCur.length?'hot':''],['open',openCur.sort(byPr),'tâches ouvertes']];
+  const meetLeft=agenda.filter(t=>t.tags.includes('reunion')&&!isDone(t)&&(allDay(t)||(span(t)?.[1]??0)>=+now()));
+  const K=[['slots',meetLeft,'réunions restantes'],['prio',prioToday,'actions prioritaires'],['late',lateCur,'en retard',lateCur.length?'hot':''],['open',openCur.sort(byPr),'tâches ouvertes']];
   $('kpis').innerHTML=K.map(k=>`<button type="button" class="kpi ${k[3]||''}" data-k="${k[0]}" aria-expanded="${kOpen===k[0]}"><b>${k[1].length}</b><span>${k[2]}</span></button>`).join('');
   const ko=K.find(k=>k[0]===kOpen); $('kdet').hidden=!ko;
   if(ko) $('kdet').innerHTML=`<h3>${esc(ko[2][0].toUpperCase()+ko[2].slice(1))}</h3>`+(ko[1].length?ko[1].map(t=>row(t)).join(''):'<div class="empty">Rien à afficher.</div>');
@@ -325,6 +331,7 @@ function render(){
   const pnames=Object.keys(pg).sort((a,b)=>pg[b].filter(hp).length-pg[a].filter(hp).length||pg[b].length-pg[a].length);
   $('pp').innerHTML=pnames.length?pnames.map(n=>{const l=pg[n].sort(byPr), top=l.filter(hp), rest=l.length-top.length;
     return `<div class="col"><h3>${esc(n)} <small>${top.length} prioritaire${top.length>1?'s':''}</small></h3>${top.length?top.map(t=>row(t)).join(''):'<div class="empty">Aucune tâche urgente ou haute.</div>'}${rest?`<div class="empty"><a href="#backlog">${rest>1?`Voir les ${rest} autres tâches`:'Voir l\'autre tâche'} dans le backlog</a></div>`:''}</div>`;}).join(''):'<div class="empty">Aucune tâche ouverte dans Projets 2026.</div>';
+  $('ppd-s').textContent=`${openCur.filter(hp).length} tâches urgentes ou hautes`;
   renderNext(openCur,t1,hp);
   // Backlog : 2026 puis 2027
   const cols=arr=>{const g={}; arr.forEach(t=>(g[proj(t)]??=[]).push(t)); const ns=Object.keys(g).sort((a,b)=>g[b].length-g[a].length);
@@ -337,7 +344,7 @@ function render(){
   $('al-ng-n').textContent=notag.length?`${notag.length} tâches`:''; list('al-notag',notag.sort(byPr),{},'Toutes les tâches ouvertes ont une étiquette.');
   const ws=weekStart(), we=new Date(+ws+7*864e5);
   const doneWk=tasks.filter(t=>isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we);
-  $('n-jour').textContent=leftSlots.length; $('n-backlog').textContent=open.length; $('n-alertes').textContent=late.length+notype.length+notag.length; $('n-semaine').textContent=doneWk.length;
+  $('n-jour').textContent=meetLeft.length; $('n-backlog').textContent=open.length; $('n-alertes').textContent=late.length+notype.length+notag.length; $('n-semaine').textContent=doneWk.length;
   // Semaine
   $('wk-range').textContent=`${dfr(ws)} – ${dfr(+we-1)}`;
   $('wk-kpis').innerHTML=[[doneWk.length,'achevées cette semaine'],[open.length,'restent ouvertes'],[late.length,'en retard',late.length?'hot':''],[new Set(doneWk.map(t=>t.type).filter(Boolean)).size,'types couverts']].map(k=>`<div class="kpi ${k[2]||''}" style="cursor:default"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
@@ -370,6 +377,9 @@ function renderNext(openCur,t1,hp){
   $('next-d').textContent=nd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
   const planned=openCur.filter(t=>due(t)&&dayOf(t)===+nd), min=planned.reduce((n,t)=>{const sp=span(t); return n+(sp?(sp[1]-sp[0])/6e4:(+t.time_estimate||0)/6e4);},0);
   $('next-load').textContent=`Déjà prévu : ${planned.length} tâche${planned.length>1?'s':''}, ${fmtH(min)} sur 8h.`;
+  const pl=[...planned].sort((a,b)=>(allDay(a)?1:0)-(allDay(b)?1:0)||when(a)-when(b));
+  $('next-plan').innerHTML=pl.map(t=>{const sp=span(t), d=sp?(sp[1]-sp[0])/6e4:(+t.time_estimate||0)/6e4;
+    return `<div class="plan"><span class="t">${sp?esc(hm(sp[0])):'—'}${sp?`<small>→ ${esc(hm(sp[1]))}</small>`:''}</span><div><div class="nm"><span style="display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:6px;background:${tagCol(t)}"></span>${esc(t.name)}</div><div class="sub">${t.priority?`<span class="pr ${esc(t.priority)}">${esc(PR_FR[t.priority])}</span>`:''}<span>${esc(proj(t))}</span>${t.tags.map(g=>`<span>${esc(g)}</span>`).join('')}${t.type?`<span>${esc(t.type)}</span>`:''}${d?`<span>${esc(fmtH(d))}</span>`:''}<span>${esc(t.status)}</span></div></div></div>`;}).join('');
   const carry=openCur.filter(t=>due(t)&&due(t)<t1).sort((a,b)=>due(a)-due(b));
   const pick=openCur.filter(t=>!due(t)).sort(byPr).slice(0,12);
   const it=t=>`<label class="pick"><input type="checkbox" class="nx" value="${esc(t.id)}"><span><b style="font-weight:500">${esc(t.name)}</b><span class="sub">${t.priority?`<span class="pr ${esc(t.priority)}">${esc(PR_FR[t.priority])}</span>`:''}<span>${esc(proj(t))}</span>${due(t)?`<span>${esc(dfr(due(t)))}${allDay(t)?'':' '+esc(hm(due(t)))}</span>`:''}${+t.time_estimate?`<span>${esc(fmtH(+t.time_estimate/6e4))}</span>`:''}</span></span></label>`;
@@ -389,6 +399,8 @@ $('next-go').addEventListener('click',async()=>{
   $('next-go').disabled=false; render();
   $('next-msg').textContent=`${ok} tâche${ok>1?'s':''} planifiée${ok>1?'s':''} pour ${nd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}.`+(ko.length?` Échec pour : ${ko.join(', ')}.`:'');
 });
+try{ if(localStorage.getItem('kp-ppd')==='0') $('ppd').open=false; }catch{}
+$('ppd').addEventListener('toggle',()=>{try{localStorage.setItem('kp-ppd',$('ppd').open?'1':'0')}catch{}});
 document.addEventListener('click',e=>{const k=e.target.closest('.kpi[data-k]'); if(!k) return; kOpen=kOpen===k.dataset.k?'':k.dataset.k; render();});
 
 function renderDay(agenda){
@@ -488,9 +500,10 @@ $('add').addEventListener('submit',async e=>{e.preventDefault();
   if($('f-due').value){ const tm=$('f-time').value; body.due_date=new Date($('f-due').value+'T'+(tm||'00:00')).getTime(); body.due_date_time=!!tm; }
   const ty=$('f-type').value, f=TYPE_FIELD[LIST_FOLDER[list_id]]; if(ty&&f) body.custom_fields=[{id:f.id,value:f.opts[TYPE_NAMES.indexOf(ty)]}];
   if($('f-tag').value) body.tags=[$('f-tag').value];
+  body.status=$('f-st').value;
   if($('f-dur').value) body.time_estimate=+$('f-dur').value*6e4;
   $('f-go').disabled=true;
-  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-time').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value='';
+  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-time').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value=''; $('f-st').value='à faire';
     say(`Tâche « ${name} » ajoutée.`,true); load(); }
   catch(err){ say(explain(err)+' Vérifie dans ClickUp que la tâche n\'a pas été créée avant de recommencer.'); }
   finally{ $('f-go').disabled=false; }});
