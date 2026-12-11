@@ -172,7 +172,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h50</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 17h00</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -219,8 +219,9 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
         <div class="legend"><span><i style="background:var(--ok)"></i>Achevé cette semaine</span><span><i style="background:color-mix(in srgb,var(--co2) 45%,transparent)"></i>Reste à faire</span></div>
         <div class="bars" id="wk-bars"></div></div>
     </div>
-    <div class="panel" style="margin-top:24px"><h2>Brouillon de reporting <small id="rep-w"></small></h2>
-      <p class="sub">Temps passé calculé à partir des créneaux de la semaine (1 j = 8h, par tranche de 0,25 j). Avancement et reste à faire sont à saisir, ils restent enregistrés dans ce navigateur.</p>
+    <div class="panel" style="margin-top:24px"><h2>Reporting <small id="rep-w"></small></h2>
+      <div class="nextbar" style="margin:4px 0 8px"><button class="btn ghost" id="rep-prev" type="button">← Période précédente</button><button class="btn ghost" id="rep-next" type="button">Période suivante →</button></div>
+      <p class="sub">Période du vendredi au jeudi. Temps passé calculé à partir des créneaux (1 j = 8h, par tranche de 0,25 j). Pour chaque sujet, les phases déjà atteintes s'affichent toujours, même à 0 j. Avancement et reste à faire sont à saisir, ils restent enregistrés dans ce navigateur.</p>
       <div class="scroll"><table class="rep" id="rep"><thead><tr><th>Sujet</th><th>Phase</th><th>Avancement</th><th>Temps passé</th><th>Reste à faire</th></tr></thead><tbody></tbody></table></div>
       <p><button class="btn" id="copy" type="button">Copier le tableau</button> <span id="copied" class="sub" style="display:inline"></span></p></div>
   </section>
@@ -380,31 +381,43 @@ function render(){
   const ws=weekStart(), we=new Date(+ws+7*864e5);
   const doneWk=tasks.filter(t=>isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we);
   $('n-jour').textContent=meetLeft.length; $('n-backlog').textContent=open.length; $('n-alertes').textContent=late.length+notype.length+notag.length; $('n-semaine').textContent=doneWk.length;
-  // Semaine
+  // Semaine : Projets 2026 sans la liste Résumés
+  const RESUMES=['1200690000017951','1200690000017944'], wkT=tasks.filter(t=>in26(t)&&!RESUMES.includes(t.list?.id)), wkOpen=wkT.filter(t=>!isDone(t)), wkDone=doneWk.filter(t=>wkT.includes(t)), wkLate=late.filter(t=>wkT.includes(t));
   $('wk-range').textContent=`${dfr(ws)} – ${dfr(+we-1)}`;
-  $('wk-kpis').innerHTML=[[doneWk.length,'achevées cette semaine'],[open.length,'restent ouvertes'],[late.length,'en retard',late.length?'hot':''],[new Set(doneWk.map(t=>t.type).filter(Boolean)).size,'types couverts']].map(k=>`<div class="kpi ${k[2]||''}" style="cursor:default"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
-  const P={}; tasks.forEach(t=>{const p=(P[proj(t)]??={d:0,o:0}); if(isDone(t)){if(doneWk.includes(t))p.d++}else p.o++});
+  $('wk-kpis').innerHTML=[[wkDone.length,'achevées cette semaine'],[wkOpen.length,'restent ouvertes'],[wkLate.length,'en retard',wkLate.length?'hot':''],[new Set(wkDone.map(t=>t.type).filter(Boolean)).size,'types couverts']].map(k=>`<div class="kpi ${k[2]||''}" style="cursor:default"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  const P={}; wkT.forEach(t=>{const p=(P[proj(t)]??={d:0,o:0}); if(isDone(t)){if(wkDone.includes(t))p.d++}else p.o++});
   const pn=Object.keys(P).filter(k=>P[k].d+P[k].o).sort((a,b)=>(P[b].d+P[b].o)-(P[a].d+P[a].o)), mx=Math.max(1,...pn.map(k=>P[k].d+P[k].o));
   $('wk-bars').innerHTML=pn.map(k=>`<div class="b"><span>${esc(k)}</span><div class="track"><i style="width:${P[k].d/mx*100}%"></i><u style="width:${P[k].o/mx*100}%"></u></div><span class="v">${P[k].d} / ${P[k].o}</span></div>`).join('')||'<div class="empty">Pas encore de données.</div>';
-  renderReport(ws,we);
+  renderReport();
 }
 
-// Temps passé de la semaine par sujet (projet) et phase (type reporting)
-const REPKEY='kp-report-';
-function repStore(ws){try{return JSON.parse(localStorage.getItem(REPKEY+ws.toDateString())||'{}')}catch{return {}}}
-function renderReport(ws,we){
-  const R={};
-  tasks.forEach(t=>{const sp=span(t); let min=0;
-    if(sp&&sp[0]>=ws&&sp[0]<we) min=(sp[1]-sp[0])/6e4;
-    else if(allDay(t)&&due(t)>=ws&&due(t)<we&&+t.time_estimate) min=+t.time_estimate/6e4;
-    else if(!sp&&!due(t)&&isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we&&+t.time_estimate) min=+t.time_estimate/6e4;
-    if(!min) return; const k=proj(t)+'\u0001'+(t.type||''); (R[k]??={sujet:proj(t),phase:t.type||'',min:0,n:[]}); R[k].min+=min; R[k].n.push(t.name);});
-  const rows=Object.entries(R).sort((a,b)=>a[1].sujet.localeCompare(b[1].sujet,'fr')||a[1].phase.localeCompare(b[1].phase,'fr'));
-  const st=repStore(ws), j=m=>Math.max(.25,Math.round(m/480/.25)*.25).toLocaleString('fr-FR',{minimumFractionDigits:2})+' j';
-  $('rep-w').textContent='semaine du '+ws.toLocaleDateString('fr-FR');
-  $('rep').tBodies[0].innerHTML=rows.length?rows.map(([k,r])=>`<tr data-k="${esc(k)}"><td title="${esc(r.n.join(' · '))}">${esc(r.sujet)}</td><td>${esc(r.phase||'—')}</td><td><input class="rp" data-f="av" value="${esc(st[k]?.av||'')}" placeholder="ex. 60 %" aria-label="Avancement ${esc(r.sujet)}"></td><td class="n">${esc(j(r.min))}</td><td><input class="rp" data-f="raf" value="${esc(st[k]?.raf||'')}" placeholder="ex. 1,5 j" aria-label="Reste à faire ${esc(r.sujet)}"></td></tr>`).join(''):'<tr><td colspan="5" class="sub">Aucun créneau daté cette semaine.</td></tr>';
+// Reporting : du vendredi au jeudi, sujets et phases fixés par Vanessa
+const REP_SUJETS=['Padawan','R2D2','Reco ACPR'];
+const PHASES=['Evaluation','Conception','Suivi dev','Suivi recette','Suivi prod'];
+const REPKEY='kp-report-'; let repOff=0;
+function repPeriod(){ const d=dayStart(now()); do{d.setDate(d.getDate()-1)}while(d.getDay()!==4); d.setDate(d.getDate()+7*repOff); const end=new Date(+d+864e5), start=new Date(+d-6*864e5); return [start,end]; }
+function repStore(ps){try{return JSON.parse(localStorage.getItem(REPKEY+ps.toDateString())||'{}')}catch{return {}}}
+function minutesIn(t,ws,we){ const sp=span(t);
+  if(sp) return sp[0]>=ws&&sp[0]<we?(sp[1]-sp[0])/6e4:0;
+  if(allDay(t)) return due(t)>=ws&&due(t)<we?(+t.time_estimate||0)/6e4:0;
+  return !due(t)&&isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we?(+t.time_estimate||0)/6e4:0; }
+function renderReport(){
+  const [ws,we]=repPeriod(), st=repStore(ws), rows=[];
+  const j=m=>(m>0?Math.max(.25,Math.round(m/480/.25)*.25):0).toLocaleString('fr-FR',{minimumFractionDigits:m>0?2:0})+' j';
+  REP_SUJETS.forEach(sj=>{ const all=tasks.filter(t=>proj(t)===sj);
+    const reached=Math.max(-1,...all.map(t=>PHASES.indexOf(t.type)));
+    const per=PHASES.map(ph=>{const ts=all.filter(t=>t.type===ph); return {ph,min:ts.reduce((n,t)=>n+minutesIn(t,ws,we),0),n:ts.filter(t=>minutesIn(t,ws,we)).map(t=>t.name)};});
+    const upto=Math.max(reached,...per.map((p,i)=>p.min?i:-1));
+    const nc=all.filter(t=>!PHASES.includes(t.type)), ncm=nc.reduce((n,t)=>n+minutesIn(t,ws,we),0);
+    if(upto<0){ if(!ncm) rows.push({k:sj+'\u0001',sj,ph:'—',min:0,n:[]}); }
+    else per.slice(0,upto+1).forEach(p=>rows.push({k:sj+'\u0001'+p.ph,sj,ph:p.ph,min:p.min,n:p.n}));
+    if(ncm) rows.push({k:sj+'\u0001?',sj,ph:'Non classé',min:ncm,n:nc.filter(t=>minutesIn(t,ws,we)).map(t=>t.name)}); });
+  $('rep-w').textContent=`du ${ws.toLocaleDateString('fr-FR')} au ${new Date(+we-1).toLocaleDateString('fr-FR')}`;
+  $('rep-next').disabled=repOff>=0;
+  $('rep').tBodies[0].innerHTML=rows.map((r,i)=>`<tr data-k="${esc(r.k)}"><td>${i&&rows[i-1].sj===r.sj?'':esc(r.sj)}</td><td title="${esc(r.n.join(' · '))}">${esc(r.ph)}</td><td><input class="rp" data-f="av" value="${esc(st[r.k]?.av||'')}" placeholder="ex. 60 %" aria-label="Avancement ${esc(r.sj)} ${esc(r.ph)}"></td><td class="n">${esc(j(r.min))}</td><td><input class="rp" data-f="raf" value="${esc(st[r.k]?.raf||'')}" placeholder="ex. 1,5 j" aria-label="Reste à faire ${esc(r.sj)} ${esc(r.ph)}"></td></tr>`).join('');
 }
-document.addEventListener('input',e=>{const i=e.target.closest('.rp'); if(!i) return; const ws=weekStart(), st=repStore(ws), k=i.closest('tr').dataset.k; (st[k]??={})[i.dataset.f]=i.value; try{localStorage.setItem(REPKEY+ws.toDateString(),JSON.stringify(st))}catch{}});
+document.addEventListener('input',e=>{const i=e.target.closest('.rp'); if(!i) return; const [ps]=repPeriod(), st=repStore(ps), k=i.closest('tr').dataset.k; (st[k]??={})[i.dataset.f]=i.value; try{localStorage.setItem(REPKEY+ps.toDateString(),JSON.stringify(st))}catch{}});
+$('rep-prev').addEventListener('click',()=>{repOff--; renderReport();}); $('rep-next').addEventListener('click',()=>{if(repOff<0){repOff++; renderReport();}});
 
 // Préparer la prochaine journée
 function renderNext(openCur,t1,hp){
