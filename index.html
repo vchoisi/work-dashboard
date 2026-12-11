@@ -78,6 +78,8 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 .empty{color:var(--mut);padding:12px 0;border-top:1px solid var(--line)}
 .fresh{font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
+.sug{font:500 12px Inter,sans-serif;border:1px dashed var(--hot);color:var(--hot);background:transparent;border-radius:99px;padding:0 8px;min-height:26px;cursor:pointer}
+.hint{font-size:13px;color:var(--mut);grid-column:1/-1;margin:-4px 0 0;min-height:1em}
 .ppd summary{display:flex;align-items:baseline;gap:12px;cursor:pointer;list-style:none;margin:4px 0 12px;min-height:44px}.ppd summary::-webkit-details-marker{display:none}
 .ppd summary h2{font-size:20px}.ppd summary::before{content:"▾";color:var(--mut);font-size:16px;transition:transform .2s}.ppd:not([open]) summary::before{transform:rotate(-90deg)}
 .plan{display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}.plan .t{font-size:15px}
@@ -170,7 +172,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h10</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h35</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -183,6 +185,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <label>Type reporting<select id="f-type"></select></label>
     <label>Étiquette<select id="f-tag"><option value="">—</option><option>jira</option><option>reunion</option><option>organisation</option><option>slack</option><option>mails</option></select></label>
     <button class="btn" id="f-go">Ajouter</button>
+    <p class="hint" id="f-hint"></p>
   </form>
 
   <section data-view="jour">
@@ -287,6 +290,26 @@ $('f-list').value=(now().getFullYear()>=2027)?'1200690000017946':'901524651932';
 $('f-type').innerHTML='<option value="">—</option>'+TYPE_NAMES.map(n=>`<option>${esc(n)}</option>`).join('');
 
 const ICON={'à faire':'','en cours':'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/></svg>','achevé':'<svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'};
+// Suggestions : apprises à chaque chargement à partir des tâches déjà classées dans ClickUp (rien n'est stocké ailleurs)
+const STOP=new Set('les des une pour avec sur dans par aux que qui pas the and est son ses mes mon nos'.split(' '));
+const toks=n=>[...new Set(String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w)).map(w=>w.replace(/s$/,'')))];
+// Règles données par Vanessa, prioritaires sur l'apprentissage
+const RULES=[[/\bjiras?\b/i,'Conception','jira'],[/\bdev\b/i,'Suivi dev',null],[/\b(mep|mise en prod)\b/i,'Suivi prod',null],[/\b(testeurs?|recette)\b/i,'Suivi recette',null],[/\b(slacks?)\b/i,null,'slack'],[/\b(mails?|emails?)\b/i,null,'mails'],[/\b(organisation|résumé)\b/i,null,'organisation'],[/\b(point|daily|coproj|kick ?off|échange|réunion|comité|copil)\b/i,null,'reunion']];
+function suggest(name,listId,skipId){
+  const tk=toks(name), out={type:null,tag:null,typeFrom:'',tagFrom:''};
+  for(const [re,ty,tg] of RULES){ if(re.test(name)){ if(ty&&!out.type){out.type=ty;out.typeFrom='règle';} if(tg&&!out.tag){out.tag=tg;out.tagFrom='règle';} } }
+  if(out.type&&out.tag) return out;
+  const sc={type:{},tag:{}}, best={type:{},tag:{}};
+  for(const t of tasks){ if(t.id===skipId) continue; const tt=toks(t.name); const common=tk.filter(w=>tt.includes(w)).length; if(!common) continue;
+    const w=common*2+(t.list?.id===listId?1:0);
+    if(t.type){ sc.type[t.type]=(sc.type[t.type]||0)+w; if(!best.type[t.type]||w>best.type[t.type][0]) best.type[t.type]=[w,t.name]; }
+    t.tags.forEach(g=>{ sc.tag[g]=(sc.tag[g]||0)+w; if(!best.tag[g]||w>best.tag[g][0]) best.tag[g]=[w,t.name]; }); }
+  const top=o=>Object.entries(o).sort((a,b)=>b[1]-a[1])[0];
+  const ty=top(sc.type), tg=top(sc.tag);
+  if(!out.type&&ty&&ty[1]>=2){out.type=ty[0];out.typeFrom=best.type[ty[0]][1];}
+  if(!out.tag&&tg&&tg[1]>=2){out.tag=tg[0];out.tagFrom=best.tag[tg[0]][1];}
+  return out;
+}
 function row(t,{time=false}={}){
   const d=due(t), late=d&&!isDone(t)&&d<(time?now():dayStart(now()));
   const url=/^https:\/\//.test(t.url||'')?t.url:'#';
@@ -295,6 +318,9 @@ function row(t,{time=false}={}){
   if(t.priority) bits.push(`<span class="pr ${esc(t.priority)}">${esc(PR_FR[t.priority]||t.priority)}</span>`);
   bits.push(`<span>${esc(proj(t))}</span>`);
   t.tags.forEach(g=>bits.push(`<span class="tag" style="background:${TAG_COL[g]||'#a7aaa3'}2e">${esc(g)}<button type="button" class="untag" data-tag="${esc(g)}" aria-label="Retirer l'étiquette ${esc(g)}">×</button></span>`));
+  const sg=(!t.type||!t.tags.length)?suggest(t.name,t.list?.id,t.id):{};
+  if(!t.tags.length&&sg.tag) bits.push(`<button type="button" class="sug" data-tag="${esc(sg.tag)}" title="D'après ${esc(sg.tagFrom)}">→ ${esc(sg.tag)} ?</button>`);
+  if(!t.type&&sg.type&&TYPE_FIELD[folderOf(t)]) bits.push(`<button type="button" class="sug" data-type="${esc(sg.type)}" title="D'après ${esc(sg.typeFrom)}">→ ${esc(sg.type)} ?</button>`);
   const freeTags=TAGS.filter(g=>!t.tags.includes(g)); if(freeTags.length) bits.push(`<select class="tagsel" aria-label="Ajouter une étiquette"><option value="">+ étiquette</option>${freeTags.map(g=>`<option>${esc(g)}</option>`).join('')}</select>`);
   bits.push(`<select class="tysel${t.type?'':' none'}" aria-label="Type reporting de ${esc(t.name)}"><option value="">${t.type?'Retirer le type':'+ Type reporting'}</option>${TYPE_NAMES.map(n=>`<option${n===t.type?' selected':''}>${esc(n)}</option>`).join('')}</select>`);
   const past=time&&d&&d<now();
@@ -494,6 +520,16 @@ document.addEventListener('click',e=>{const b=e.target.closest('.untag'); if(b){
 document.addEventListener('change',e=>{const s=e.target.closest('.tagsel'); if(s&&s.value){const r=s.closest('.row'); if(r) setTag(r.dataset.id,s.value,true);}});
 document.addEventListener('change',e=>{const s=e.target.closest('.tysel'); if(s){const r=s.closest('.row'); if(r) setType(r.dataset.id,s.value);}});
 
+document.addEventListener('click',e=>{const b=e.target.closest('.sug'); if(!b) return; const r=b.closest('.row'); if(!r) return;
+  if(b.dataset.tag) setTag(r.dataset.id,b.dataset.tag,true); else setType(r.dataset.id,b.dataset.type);});
+// Pré-remplissage du formulaire tant que l'utilisatrice n'a pas choisi elle-même
+const touched={type:false,tag:false}; let sugT=null;
+$('f-type').addEventListener('change',()=>touched.type=true); $('f-tag').addEventListener('change',()=>touched.tag=true);
+function prefill(){ const n=$('f-name').value.trim(); const sg=n.length>=3?suggest(n,$('f-list').value):{}; const why=[];
+  if(!touched.type){ $('f-type').value=sg.type||''; if(sg.type) why.push(`type ${sg.type}`+(sg.typeFrom==='règle'?'':` (comme « ${sg.typeFrom} »)`)); }
+  if(!touched.tag){ $('f-tag').value=sg.tag||''; if(sg.tag) why.push(`étiquette ${sg.tag}`+(sg.tagFrom==='règle'?'':` (comme « ${sg.tagFrom} »)`)); }
+  $('f-hint').textContent=why.length?'Pré-rempli : '+why.join(', ')+'. Tu peux changer.':''; }
+$('f-name').addEventListener('input',()=>{clearTimeout(sugT); sugT=setTimeout(prefill,250);}); $('f-list').addEventListener('change',prefill);
 $('add').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('f-name').value.trim(); if(!name) return; const list_id=$('f-list').value;
   const body={name}; const pr=$('f-pr').value; if(pr) body.priority=PR_NUM[pr];
@@ -503,7 +539,7 @@ $('add').addEventListener('submit',async e=>{e.preventDefault();
   body.status=$('f-st').value;
   if($('f-dur').value) body.time_estimate=+$('f-dur').value*6e4;
   $('f-go').disabled=true;
-  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-time').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value='30'; $('f-st').value='à faire';
+  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-time').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value='30'; touched.type=touched.tag=false; $('f-hint').textContent=''; $('f-st').value='à faire';
     say(`Tâche « ${name} » ajoutée.`,true); load(); }
   catch(err){ say(explain(err)+' Vérifie dans ClickUp que la tâche n\'a pas été créée avant de recommencer.'); }
   finally{ $('f-go').disabled=false; }});
