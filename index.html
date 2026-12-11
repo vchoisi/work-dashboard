@@ -170,7 +170,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h05</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h10</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -179,7 +179,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <label>Priorité<select id="f-pr"><option value="">Aucune</option><option value="urgent">Urgente</option><option value="high">Haute</option><option value="normal" selected>Normale</option><option value="low">Basse</option></select></label>
     <label>Échéance<input id="f-due" type="date"></label>
     <label>Heure (facultatif)<input id="f-time" type="time"></label>
-    <label>Durée<select id="f-dur"><option value="">—</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1h</option><option value="90">1h30</option><option value="120">2h</option><option value="180">3h</option><option value="240">4h</option><option value="480">1 jour</option></select></label>
+    <label>Durée<select id="f-dur"><option value="">—</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">1h</option><option value="90">1h30</option><option value="120">2h</option><option value="180">3h</option><option value="240">4h</option><option value="480">1 jour</option></select></label>
     <label>Type reporting<select id="f-type"></select></label>
     <label>Étiquette<select id="f-tag"><option value="">—</option><option>jira</option><option>reunion</option><option>organisation</option><option>slack</option><option>mails</option></select></label>
     <button class="btn" id="f-go">Ajouter</button>
@@ -503,7 +503,7 @@ $('add').addEventListener('submit',async e=>{e.preventDefault();
   body.status=$('f-st').value;
   if($('f-dur').value) body.time_estimate=+$('f-dur').value*6e4;
   $('f-go').disabled=true;
-  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-time').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value=''; $('f-st').value='à faire';
+  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-time').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value='30'; $('f-st').value='à faire';
     say(`Tâche « ${name} » ajoutée.`,true); load(); }
   catch(err){ say(explain(err)+' Vérifie dans ClickUp que la tâche n\'a pas été créée avant de recommencer.'); }
   finally{ $('f-go').disabled=false; }});
