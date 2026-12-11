@@ -15,12 +15,12 @@
 :root{color-scheme:light dark;--bg:light-dark(#f6f1e8,#1a1f1b);--ink:light-dark(#2e3a31,#e9e4d8);--mut:light-dark(#7a8077,#a3a89c);--zone:light-dark(#fffdf9,#222823);--line:light-dark(#e8dfcf,#343c35);--co:light-dark(#8faa8b,#4f6b4c);--co2:light-dark(#5e7d5a,#a9c4a4);--hot:light-dark(#d9772f,#f0a060);--ok:light-dark(#7d9e78,#8fb38a);--warn:light-dark(#c9822e,#f0a060)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
 h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:600;margin:0;text-wrap:balance}
 .strip{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:18px max(3vw,16px) 0}
 .strip .top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;max-width:1440px;margin:auto}
-.strip h1{font-size:clamp(26px,4vw,38px);line-height:1.05}
-.subt{margin:4px 0 0;font-size:17px;color:var(--mut)}.subt b{color:var(--ink);font-weight:600}
+.strip h1{font-size:clamp(24px,3.2vw,32px);line-height:1.05}
+.subt{margin:4px 0 0;font-size:16px;color:var(--mut)}.subt b{color:var(--ink);font-weight:600}
 .tag{display:inline-flex;align-items:center;gap:2px;font-size:12px;border-radius:99px;padding:0 4px 0 8px;background:color-mix(in srgb,var(--hot) 14%,transparent);color:var(--ink)}.tag button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:14px;line-height:1;padding:2px 4px;min-height:24px}
 .tagsel{font-size:12px;min-height:26px;padding:0 4px;width:auto;border-radius:99px;border:1px dashed var(--line);background:var(--bg);color:var(--mut)}
 .strip .meta{font-size:14px;color:var(--mut)}
@@ -31,8 +31,8 @@ nav a .n{font-size:13px;background:rgba(255,255,255,.5);border-radius:99px;paddi
 nav a[aria-current] .n{background:var(--zone)}
 main{max-width:1440px;margin:auto;padding:24px max(3vw,16px) 48px}
 .kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:24px}
-.kpi{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi:first-child b{color:var(--co2)}
-.kpi b{display:block;font:600 clamp(26px,3.4vw,34px)/1.1 Manrope,sans-serif}
+.kpi{font:inherit;text-align:left;cursor:pointer;color:var(--ink);background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.kpi:first-child b{color:var(--co2)}
+.kpi b{display:block;font:600 clamp(22px,2.8vw,28px)/1.1 Manrope,sans-serif}
 .kpi span{font-size:14px;color:var(--mut)}
 .kpi.hot b{color:var(--hot)}
 .grid2{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px}
@@ -78,6 +78,21 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 .empty{color:var(--mut);padding:12px 0;border-top:1px solid var(--line)}
 .fresh{font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
+.kpi[aria-expanded=true]{border-color:var(--co2);box-shadow:0 0 0 1px var(--co2)}
+.kdet{background:var(--zone);border:1px solid var(--line);border-radius:14px;padding:6px 16px 10px;margin:-12px 0 24px}
+.kdet h3{font-size:16px;margin:8px 0 4px}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:24px}
+.fold{font-size:18px;margin:8px 0 12px;color:var(--mut)}
+.next{margin-top:32px;background:var(--zone);border:1px solid var(--line);border-radius:16px;padding:18px}
+.next h2{font-size:20px}.next .grid2{margin-top:12px}
+.pick{display:grid;grid-template-columns:28px minmax(0,1fr);gap:8px;align-items:start;padding:8px 0;border-top:1px solid var(--line);cursor:pointer}
+.pick input{width:20px;height:20px;min-height:20px;margin-top:2px;accent-color:var(--co2)}
+.nextbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+.legend2{display:flex;flex-wrap:wrap;gap:6px 12px;font-size:12px;color:var(--mut)}.legend2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+table.rep{width:100%;border-collapse:collapse;font-size:14px}table.rep th,table.rep td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+table.rep th{font-weight:600;color:var(--mut);font-size:13px}table.rep td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+table.rep input{min-height:34px;font-size:14px;padding:0 8px}
+.addtog{margin-left:auto}
 .shell{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}
 .side{background:var(--zone);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
 @media(min-width:901px){.side{position:sticky;top:12px;max-height:calc(100vh - 24px);overflow:auto}}
@@ -88,7 +103,7 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 .cal .h{position:absolute;left:0;right:0;border-top:1px dashed var(--line);font-size:12px;color:var(--mut)}.cal .h span{position:absolute;top:-9px;left:0;background:var(--zone);padding-right:6px}
 .cal .off{position:absolute;left:44px;right:0;background:repeating-linear-gradient(45deg,var(--line) 0 4px,transparent 4px 10px);border-radius:6px;font-size:12px;color:var(--mut);padding:2px 8px}
 .cal .ev{position:absolute;left:48px;right:4px;border-radius:8px;background:color-mix(in srgb,var(--ok) 22%,var(--zone));border-left:4px solid var(--ok);padding:2px 8px;overflow:hidden;font-size:13px;line-height:1.3}
-.cal .ev.out{border-left-color:var(--hot);background:color-mix(in srgb,var(--hot) 16%,var(--zone))}
+.cal .ev.out{outline:2px dashed var(--hot);outline-offset:-2px}
 .cal .ev.done{opacity:.55}.cal .ev.done a{text-decoration:line-through}
 .cal .ev a{color:var(--ink);text-decoration:none;font-weight:600}.cal .ev em{font-style:normal;color:var(--mut);margin-right:6px}
 .cal .now{position:absolute;left:40px;right:0;border-top:2px solid var(--hot)}.cal .now::before{content:"";position:absolute;left:-5px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--hot)}
@@ -146,17 +161,20 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
     <div class="seg" role="group" aria-label="Type de journée"><button type="button" data-st="510">8h30 · TT</button><button type="button" data-st="540">9h00</button><button type="button" data-st="570">9h30 · sur site</button></div>
     <div><p class="load" id="load"></p><div class="gauge" id="gauge"><i></i></div></div>
     <div class="cal" id="cal"></div>
+    <div class="legend2" id="legend"></div>
+    <div id="allday"></div>
     <div id="outside"></div>
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 14h15</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 15h45</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
     <label>Projet<select id="f-list"></select></label>
     <label>Priorité<select id="f-pr"><option value="">Aucune</option><option value="urgent">Urgente</option><option value="high">Haute</option><option value="normal" selected>Normale</option><option value="low">Basse</option></select></label>
-    <label>Échéance<input id="f-due" type="datetime-local"></label>
+    <label>Échéance<input id="f-due" type="date"></label>
+    <label>Heure (facultatif)<input id="f-time" type="time"></label>
     <label>Durée<select id="f-dur"><option value="">—</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1h</option><option value="90">1h30</option><option value="120">2h</option><option value="180">3h</option><option value="240">4h</option><option value="480">1 jour</option></select></label>
     <label>Type reporting<select id="f-type"></select></label>
     <label>Étiquette<select id="f-tag"><option value="">—</option><option>jira</option><option>reunion</option><option>organisation</option><option>slack</option><option>mails</option></select></label>
@@ -165,14 +183,25 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 
   <section data-view="jour">
     <div class="kpis" id="kpis"></div>
+    <div class="kdet" id="kdet" hidden></div>
     <h2 style="font-size:22px;margin:4px 0 12px">Tâches prioritaires par projet</h2>
     <div class="pp" id="pp"></div>
+    <div class="next" id="next">
+      <h2>Préparer ma prochaine journée <small class="sub" style="display:inline" id="next-d"></small></h2>
+      <p class="sub" id="next-load"></p>
+      <div class="grid2">
+        <div><h3>À reporter <small class="sub" style="display:inline">non terminées aujourd'hui ou en retard</small></h3><div id="next-carry"></div></div>
+        <div><h3>À ajouter <small class="sub" style="display:inline">parmi les tâches prioritaires sans date</small></h3><div id="next-pick"></div></div>
+      </div>
+      <div class="nextbar"><button class="btn" id="next-go" type="button">Planifier la sélection</button><span class="sub" style="display:inline" id="next-msg">Les tâches choisies prennent la date de la prochaine journée dans ClickUp, en gardant leur horaire s'il y en a un.</span></div>
+    </div>
   </section>
-  <section data-view="backlog" hidden><div class="cols" id="cols"></div></section>
+  <section data-view="backlog" hidden><h2 class="fold">Projets 2026</h2><div class="cols" id="cols"></div><h2 class="fold" style="margin-top:28px">Projets 2027</h2><div class="cols" id="cols27"></div></section>
   <section data-view="alertes" hidden>
-    <div class="grid2">
+    <div class="grid3">
       <div class="panel"><h2>En retard</h2><div id="al-late"></div></div>
       <div class="panel"><h2>Sans type reporting <small id="al-nt-n"></small></h2><div id="al-notype"></div></div>
+      <div class="panel"><h2>Sans étiquette <small id="al-ng-n"></small></h2><div id="al-notag"></div></div>
     </div>
   </section>
   <section data-view="semaine" hidden>
@@ -181,10 +210,11 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
       <div class="panel"><h2>Par projet <small id="wk-range"></small></h2>
         <div class="legend"><span><i style="background:var(--ok)"></i>Achevé cette semaine</span><span><i style="background:color-mix(in srgb,var(--co2) 45%,transparent)"></i>Reste à faire</span></div>
         <div class="bars" id="wk-bars"></div></div>
-      <div class="panel"><h2>Brouillon de reporting</h2>
-        <textarea class="rep" id="rep" readonly></textarea>
-        <p><button class="btn" id="copy" type="button">Copier le texte</button> <span id="copied" class="sub" style="display:inline"></span></p></div>
     </div>
+    <div class="panel" style="margin-top:24px"><h2>Brouillon de reporting <small id="rep-w"></small></h2>
+      <p class="sub">Temps passé calculé à partir des créneaux de la semaine (1 j = 8h, par tranche de 0,25 j). Avancement et reste à faire sont à saisir, ils restent enregistrés dans ce navigateur.</p>
+      <div class="scroll"><table class="rep" id="rep"><thead><tr><th>Sujet</th><th>Phase</th><th>Avancement</th><th>Temps passé</th><th>Reste à faire</th></tr></thead><tbody></tbody></table></div>
+      <p><button class="btn" id="copy" type="button">Copier le tableau</button> <span id="copied" class="sub" style="display:inline"></span></p></div>
   </section>
 </div>
 </div>
@@ -218,7 +248,7 @@ function folderOf(t){return LIST_FOLDER[t.list?.id]||t.folder?.id}
 function typeOf(t){const f=(t.custom_fields||[]).find(c=>c.name==='Type reporting'); if(!f||f.value==null||f.value==='') return '';
   const o=(f.type_config?.options||[]).find(o=>o.id===f.value||o.orderindex==f.value); return o?.name||'';}
 const TAGS=['jira','reunion','organisation','slack','mails'];
-function norm(t){return {tags:(t.tags||[]).map(x=>x.name),id:t.id,name:t.name,url:t.url,status:t.status?.status||'',priority:t.priority?.priority||'',due_date:t.due_date,start_date:t.start_date,time_estimate:t.time_estimate,date_closed:t.date_closed,list:t.list,folder:t.folder,type:typeOf(t)};}
+function norm(t){return {due_date_time:t.due_date_time,tags:(t.tags||[]).map(x=>x.name),id:t.id,name:t.name,url:t.url,status:t.status?.status||'',priority:t.priority?.priority||'',due_date:t.due_date,start_date:t.start_date,time_estimate:t.time_estimate,date_closed:t.date_closed,list:t.list,folder:t.folder,type:typeOf(t)};}
 
 const now=()=>new Date();
 const dayStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
@@ -232,9 +262,15 @@ const due=t=>t.due_date?+t.due_date:null;
 const dur=t=>(+t.time_estimate)||30*6e4;
 const start=t=>t.start_date?+t.start_date:due(t);
 const end=t=>t.start_date?(due(t)??(+t.start_date+dur(t))):(due(t)?due(t)+dur(t):null);
+// Échéance sans horaire (ClickUp la stocke à minuit ou 4h du matin)
+const allDay=t=>{if(t.start_date||!t.due_date) return false; if(t.due_date_time===false) return true; if(t.due_date_time===true) return false; const d=new Date(+t.due_date); return d.getMinutes()===0&&(d.getHours()===0||d.getHours()===4);};
 const when=t=>start(t)??due(t);
+const TAG_COL={jira:'#7d9e78',reunion:'#d9772f',organisation:'#b39a72',slack:'#8a7db8',mails:'#6f9cb8'};
+const tagCol=t=>TAG_COL[t.tags.find(g=>TAG_COL[g])]||'#a7aaa3';
+const nextWorkday=()=>{const d=dayStart(now()); do{d.setDate(d.getDate()+1)}while(d.getDay()===0||d.getDay()===6); return d;};
+const dayOf=t=>due(t)?+dayStart(due(t)):null;
 const DEF_MIN=30; // durée par défaut quand ni début ni durée estimée
-const span=t=>{const a=start(t), b=end(t); if(a&&b&&b>a) return [a,b]; if(a) return [a,a+dur(t)]; return null;};
+const span=t=>{if(allDay(t)) return null; const a=start(t), b=end(t); if(a&&b&&b>a) return [a,b]; if(a) return [a,a+dur(t)]; return null;};
 const DAYKEY='kp-day-start';
 const dayStartMin=()=>{try{const j=JSON.parse(localStorage.getItem(DAYKEY)||'{}'); if(j.d===dayStart(now()).toDateString()) return j.m;}catch{} return 540;};
 const fmtH=min=>{const h=Math.floor(min/60), m=Math.round(min%60); return h+'h'+(m?String(m).padStart(2,'0'):'');};
@@ -250,10 +286,10 @@ function row(t,{time=false}={}){
   const d=due(t), late=d&&!isDone(t)&&d<(time?now():dayStart(now()));
   const url=/^https:\/\//.test(t.url||'')?t.url:'#';
   const bits=[];
-  if(!time&&d) bits.push(`<span class="${late?'late':''}">${late?'En retard · ':''}${esc(dfr(d))}${new Date(d).getHours()?' '+esc(hm(d)):''}</span>`);
+  if(!time&&d) bits.push(`<span class="${late?'late':''}">${late?'En retard · ':''}${esc(dfr(d))}${allDay(t)?'':' '+esc(hm(d))}</span>`);
   if(t.priority) bits.push(`<span class="pr ${esc(t.priority)}">${esc(PR_FR[t.priority]||t.priority)}</span>`);
   bits.push(`<span>${esc(proj(t))}</span>`);
-  t.tags.forEach(g=>bits.push(`<span class="tag">${esc(g)}<button type="button" class="untag" data-tag="${esc(g)}" aria-label="Retirer l'étiquette ${esc(g)}">×</button></span>`));
+  t.tags.forEach(g=>bits.push(`<span class="tag" style="background:${TAG_COL[g]||'#a7aaa3'}2e">${esc(g)}<button type="button" class="untag" data-tag="${esc(g)}" aria-label="Retirer l'étiquette ${esc(g)}">×</button></span>`));
   const freeTags=TAGS.filter(g=>!t.tags.includes(g)); if(freeTags.length) bits.push(`<select class="tagsel" aria-label="Ajouter une étiquette"><option value="">+ étiquette</option>${freeTags.map(g=>`<option>${esc(g)}</option>`).join('')}</select>`);
   bits.push(`<select class="tysel${t.type?'':' none'}" aria-label="Type reporting de ${esc(t.name)}"><option value="">${t.type?'Retirer le type':'+ Type reporting'}</option>${TYPE_NAMES.map(n=>`<option${n===t.type?' selected':''}>${esc(n)}</option>`).join('')}</select>`);
   const past=time&&d&&d<now();
@@ -265,50 +301,95 @@ function row(t,{time=false}={}){
 const list=(el,arr,opt,emptyTxt)=>{$(el).innerHTML=arr.length?arr.map(t=>row(t,opt)).join(''):`<div class="empty">${esc(emptyTxt)}</div>`};
 const byPr=(a,b)=>(PR_ORD[a.priority]??4)-(PR_ORD[b.priority]??4)||(due(a)??9e15)-(due(b)??9e15);
 
+let kOpen='';
 function render(){
   const t0=dayStart(now()), t1=new Date(+t0+864e5), open=tasks.filter(t=>!isDone(t));
+  const F26='901516620957', in26=t=>folderOf(t)===F26, hp=t=>t.priority==='urgent'||t.priority==='high';
   // « Ma journée » ne montre que Projets 2026 ; 2027 reste dans le backlog, les alertes et la semaine
-  const cur=tasks.filter(t=>folderOf(t)==='901516620957'), openCur=cur.filter(t=>!isDone(t));
+  const cur=tasks.filter(in26), openCur=cur.filter(t=>!isDone(t));
   const agenda=cur.filter(t=>when(t)&&when(t)>=t0&&when(t)<t1).sort((a,b)=>when(a)-when(b));
-  const prio=open.filter(t=>t.priority==='urgent'||t.priority==='high').sort(byPr);
-  const late=open.filter(t=>due(t)&&due(t)<t0).sort((a,b)=>due(a)-due(b));
-  const notype=tasks.filter(t=>!t.type);
-  const ws=weekStart(), we=new Date(+ws+7*864e5);
-  const doneWk=tasks.filter(t=>isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we);
-  const agendaLeft=agenda.filter(t=>!isDone(t)&&due(t)>=now()).length;
-  const lateCur=late.filter(t=>cur.includes(t));
-  $('kpis').innerHTML=[[agendaLeft,'créneaux restants'],[openCur.filter(t=>t.priority==='urgent'||t.priority==='high').length,'actions prioritaires'],[lateCur.length,'en retard',lateCur.length?'hot':''],[openCur.length,'tâches ouvertes']].map(k=>`<div class="kpi ${k[2]||''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  const late=open.filter(t=>due(t)&&due(t)<t0).sort((a,b)=>due(a)-due(b)), lateCur=late.filter(in26);
+  // Actions prioritaires : urgente ou haute, prévues aujourd'hui ou en retard
+  const prioToday=openCur.filter(t=>hp(t)&&due(t)&&due(t)<t1).sort(byPr);
+  const timed=agenda.filter(t=>!allDay(t)), leftSlots=timed.filter(t=>!isDone(t)&&(span(t)?.[1]??0)>=+now());
+  const K=[['slots',leftSlots,'créneaux restants'],['prio',prioToday,'actions prioritaires'],['late',lateCur,'en retard',lateCur.length?'hot':''],['open',openCur.sort(byPr),'tâches ouvertes']];
+  $('kpis').innerHTML=K.map(k=>`<button type="button" class="kpi ${k[3]||''}" data-k="${k[0]}" aria-expanded="${kOpen===k[0]}"><b>${k[1].length}</b><span>${k[2]}</span></button>`).join('');
+  const ko=K.find(k=>k[0]===kOpen); $('kdet').hidden=!ko;
+  if(ko) $('kdet').innerHTML=`<h3>${esc(ko[2][0].toUpperCase()+ko[2].slice(1))}</h3>`+(ko[1].length?ko[1].map(t=>row(t)).join(''):'<div class="empty">Rien à afficher.</div>');
   $('agenda-n').textContent=`${agenda.filter(isDone).length}/${agenda.length} faits`;
   const nFree=renderDay(agenda);
-  // Prioritaires : Projets 2026 seulement, priorité urgente ou haute
-  const open26=open.filter(t=>folderOf(t)==='901516620957'), hp=t=>t.priority==='urgent'||t.priority==='high';
-  const prio26=open26.filter(hp), meetings=agenda.filter(t=>t.tags.includes('reunion')).length;
-  const pl=(n,a,b)=>`<b>${n}</b> ${n>1?b:a}`;
-  $('subtitle').innerHTML=`${pl(meetings,'réunion','réunions')}, ${pl(nFree,'créneau libre','créneaux libres')} et ${pl(prio26.length,'action prioritaire','actions prioritaires')} aujourd'hui`;
-  const pg={}; open26.forEach(t=>(pg[proj(t)]??=[]).push(t));
+  const meetings=agenda.filter(t=>t.tags.includes('reunion')).length, pl=(n,a,b)=>`<b>${n}</b> ${n>1?b:a}`;
+  $('subtitle').innerHTML=`${pl(meetings,'réunion','réunions')}, ${pl(nFree,'créneau libre','créneaux libres')} et ${pl(prioToday.length,'action prioritaire','actions prioritaires')} aujourd'hui`;
+  // Prioritaires par projet (2026)
+  const pg={}; openCur.forEach(t=>(pg[proj(t)]??=[]).push(t));
   const pnames=Object.keys(pg).sort((a,b)=>pg[b].filter(hp).length-pg[a].filter(hp).length||pg[b].length-pg[a].length);
   $('pp').innerHTML=pnames.length?pnames.map(n=>{const l=pg[n].sort(byPr), top=l.filter(hp), rest=l.length-top.length;
     return `<div class="col"><h3>${esc(n)} <small>${top.length} prioritaire${top.length>1?'s':''}</small></h3>${top.length?top.map(t=>row(t)).join(''):'<div class="empty">Aucune tâche urgente ou haute.</div>'}${rest?`<div class="empty"><a href="#backlog">${rest>1?`Voir les ${rest} autres tâches`:'Voir l\'autre tâche'} dans le backlog</a></div>`:''}</div>`;}).join(''):'<div class="empty">Aucune tâche ouverte dans Projets 2026.</div>';
-  const groups={}; open.forEach(t=>(groups[proj(t)]??=[]).push(t));
-  const names=Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length);
-  $('cols').innerHTML=names.length?names.map(n=>`<div class="col"><h3>${esc(n)} <small>${groups[n].length}</small></h3>${groups[n].sort(byPr).map(t=>row(t)).join('')}</div>`).join(''):'<div class="empty">Aucune tâche ouverte.</div>';
+  renderNext(openCur,t1,hp);
+  // Backlog : 2026 puis 2027
+  const cols=arr=>{const g={}; arr.forEach(t=>(g[proj(t)]??=[]).push(t)); const ns=Object.keys(g).sort((a,b)=>g[b].length-g[a].length);
+    return ns.length?ns.map(n=>`<div class="col"><h3>${esc(n)} <small>${g[n].length}</small></h3>${g[n].sort(byPr).map(t=>row(t)).join('')}</div>`).join(''):'<div class="empty">Aucune tâche ouverte.</div>';};
+  $('cols').innerHTML=cols(open.filter(in26)); $('cols27').innerHTML=cols(open.filter(t=>!in26(t)));
+  // Alertes
+  const notype=open.filter(t=>!t.type), notag=open.filter(t=>!t.tags.length);
   list('al-late',late,{},'Aucune tâche en retard.');
-  $('al-nt-n').textContent=notype.length?`${notype.length} tâches`:'';
-  list('al-notype',notype.sort((a,b)=>isDone(a)-isDone(b)||byPr(a,b)),{},'Toutes les tâches ont un type.');
-  $('n-jour').textContent=agendaLeft; $('n-backlog').textContent=open.length; $('n-alertes').textContent=late.length+notype.length; $('n-semaine').textContent=doneWk.length;
+  $('al-nt-n').textContent=notype.length?`${notype.length} tâches`:''; list('al-notype',notype.sort(byPr),{},'Toutes les tâches ouvertes ont un type.');
+  $('al-ng-n').textContent=notag.length?`${notag.length} tâches`:''; list('al-notag',notag.sort(byPr),{},'Toutes les tâches ouvertes ont une étiquette.');
+  const ws=weekStart(), we=new Date(+ws+7*864e5);
+  const doneWk=tasks.filter(t=>isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we);
+  $('n-jour').textContent=leftSlots.length; $('n-backlog').textContent=open.length; $('n-alertes').textContent=late.length+notype.length+notag.length; $('n-semaine').textContent=doneWk.length;
+  // Semaine
   $('wk-range').textContent=`${dfr(ws)} – ${dfr(+we-1)}`;
-  $('wk-kpis').innerHTML=[[doneWk.length,'achevées cette semaine'],[open.length,'restent ouvertes'],[late.length,'en retard',late.length?'hot':''],[new Set(doneWk.map(t=>t.type).filter(Boolean)).size,'types couverts']].map(k=>`<div class="kpi ${k[2]||''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  $('wk-kpis').innerHTML=[[doneWk.length,'achevées cette semaine'],[open.length,'restent ouvertes'],[late.length,'en retard',late.length?'hot':''],[new Set(doneWk.map(t=>t.type).filter(Boolean)).size,'types couverts']].map(k=>`<div class="kpi ${k[2]||''}" style="cursor:default"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
   const P={}; tasks.forEach(t=>{const p=(P[proj(t)]??={d:0,o:0}); if(isDone(t)){if(doneWk.includes(t))p.d++}else p.o++});
   const pn=Object.keys(P).filter(k=>P[k].d+P[k].o).sort((a,b)=>(P[b].d+P[b].o)-(P[a].d+P[a].o)), mx=Math.max(1,...pn.map(k=>P[k].d+P[k].o));
   $('wk-bars').innerHTML=pn.map(k=>`<div class="b"><span>${esc(k)}</span><div class="track"><i style="width:${P[k].d/mx*100}%"></i><u style="width:${P[k].o/mx*100}%"></u></div><span class="v">${P[k].d} / ${P[k].o}</span></div>`).join('')||'<div class="empty">Pas encore de données.</div>';
-  let txt=`Reporting hebdomadaire, semaine du ${ws.toLocaleDateString('fr-FR')}\n`;
-  pn.forEach(k=>{const d=doneWk.filter(t=>proj(t)===k), o=open.filter(t=>proj(t)===k).sort(byPr);
-    if(!d.length&&!o.length)return; txt+=`\n${k}\n`;
-    if(d.length) txt+='  Réalisé :\n'+d.map(t=>`  - ${t.name}${t.type?' ('+t.type+')':''}`).join('\n')+'\n';
-    if(o.length) txt+='  En cours / à venir :\n'+o.slice(0,6).map(t=>`  - ${t.name}${t.priority?' ['+(PR_FR[t.priority]||t.priority)+']':''}`).join('\n')+(o.length>6?`\n  - et ${o.length-6} autres`:'')+'\n';});
-  if(late.length) txt+=`\nPoints d'attention : ${late.length} tâche(s) en retard.\n`;
-  $('rep').value=txt;
+  renderReport(ws,we);
 }
+
+// Temps passé de la semaine par sujet (projet) et phase (type reporting)
+const REPKEY='kp-report-';
+function repStore(ws){try{return JSON.parse(localStorage.getItem(REPKEY+ws.toDateString())||'{}')}catch{return {}}}
+function renderReport(ws,we){
+  const R={};
+  tasks.forEach(t=>{const sp=span(t); let min=0;
+    if(sp&&sp[0]>=ws&&sp[0]<we) min=(sp[1]-sp[0])/6e4;
+    else if(allDay(t)&&due(t)>=ws&&due(t)<we&&+t.time_estimate) min=+t.time_estimate/6e4;
+    else if(!sp&&!due(t)&&isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we&&+t.time_estimate) min=+t.time_estimate/6e4;
+    if(!min) return; const k=proj(t)+'\u0001'+(t.type||''); (R[k]??={sujet:proj(t),phase:t.type||'',min:0,n:[]}); R[k].min+=min; R[k].n.push(t.name);});
+  const rows=Object.entries(R).sort((a,b)=>a[1].sujet.localeCompare(b[1].sujet,'fr')||a[1].phase.localeCompare(b[1].phase,'fr'));
+  const st=repStore(ws), j=m=>Math.max(.25,Math.round(m/480/.25)*.25).toLocaleString('fr-FR',{minimumFractionDigits:2})+' j';
+  $('rep-w').textContent='semaine du '+ws.toLocaleDateString('fr-FR');
+  $('rep').tBodies[0].innerHTML=rows.length?rows.map(([k,r])=>`<tr data-k="${esc(k)}"><td title="${esc(r.n.join(' · '))}">${esc(r.sujet)}</td><td>${esc(r.phase||'—')}</td><td><input class="rp" data-f="av" value="${esc(st[k]?.av||'')}" placeholder="ex. 60 %" aria-label="Avancement ${esc(r.sujet)}"></td><td class="n">${esc(j(r.min))}</td><td><input class="rp" data-f="raf" value="${esc(st[k]?.raf||'')}" placeholder="ex. 1,5 j" aria-label="Reste à faire ${esc(r.sujet)}"></td></tr>`).join(''):'<tr><td colspan="5" class="sub">Aucun créneau daté cette semaine.</td></tr>';
+}
+document.addEventListener('input',e=>{const i=e.target.closest('.rp'); if(!i) return; const ws=weekStart(), st=repStore(ws), k=i.closest('tr').dataset.k; (st[k]??={})[i.dataset.f]=i.value; try{localStorage.setItem(REPKEY+ws.toDateString(),JSON.stringify(st))}catch{}});
+
+// Préparer la prochaine journée
+function renderNext(openCur,t1,hp){
+  const nd=nextWorkday(), nd1=+nd+864e5;
+  $('next-d').textContent=nd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+  const planned=openCur.filter(t=>due(t)&&dayOf(t)===+nd), min=planned.reduce((n,t)=>{const sp=span(t); return n+(sp?(sp[1]-sp[0])/6e4:(+t.time_estimate||0)/6e4);},0);
+  $('next-load').textContent=`Déjà prévu : ${planned.length} tâche${planned.length>1?'s':''}, ${fmtH(min)} sur 8h.`;
+  const carry=openCur.filter(t=>due(t)&&due(t)<t1).sort((a,b)=>due(a)-due(b));
+  const pick=openCur.filter(t=>!due(t)).sort(byPr).slice(0,12);
+  const it=t=>`<label class="pick"><input type="checkbox" class="nx" value="${esc(t.id)}"><span><b style="font-weight:500">${esc(t.name)}</b><span class="sub">${t.priority?`<span class="pr ${esc(t.priority)}">${esc(PR_FR[t.priority])}</span>`:''}<span>${esc(proj(t))}</span>${due(t)?`<span>${esc(dfr(due(t)))}${allDay(t)?'':' '+esc(hm(due(t)))}</span>`:''}${+t.time_estimate?`<span>${esc(fmtH(+t.time_estimate/6e4))}</span>`:''}</span></span></label>`;
+  $('next-carry').innerHTML=carry.length?carry.map(it).join(''):'<div class="empty">Rien à reporter.</div>';
+  $('next-pick').innerHTML=pick.length?pick.map(it).join(''):'<div class="empty">Aucune tâche sans date.</div>';
+}
+$('next-go').addEventListener('click',async()=>{
+  const ids=[...document.querySelectorAll('.nx:checked')].map(i=>i.value); if(!ids.length){$('next-msg').textContent='Coche au moins une tâche.';return;}
+  const nd=nextWorkday(); $('next-go').disabled=true; let ok=0, ko=[];
+  for(const id of ids){ const t=tasks.find(x=>x.id===id); if(!t) continue;
+    const body={};
+    if(due(t)&&!allDay(t)){ const o=new Date(due(t)), n=new Date(nd); n.setHours(o.getHours(),o.getMinutes(),0,0); const delta=+n-due(t);
+      body.due_date=+n; body.due_date_time=true; if(t.start_date){ body.start_date=+t.start_date+delta; body.start_date_time=true; } }
+    else { body.due_date=+nd; body.due_date_time=false; }
+    try{ await api('/task/'+encodeURIComponent(id),{method:'PUT',body:JSON.stringify(body)}); t.due_date=String(body.due_date); t.due_date_time=body.due_date_time; if(body.start_date) t.start_date=String(body.start_date); ok++; }
+    catch(e){ ko.push(t.name); } }
+  $('next-go').disabled=false; render();
+  $('next-msg').textContent=`${ok} tâche${ok>1?'s':''} planifiée${ok>1?'s':''} pour ${nd.toLocaleDateString('fr-FR',{weekday:'long',day:'numeric'})}.`+(ko.length?` Échec pour : ${ko.join(', ')}.`:'');
+});
+document.addEventListener('click',e=>{const k=e.target.closest('.kpi[data-k]'); if(!k) return; kOpen=kOpen===k.dataset.k?'':k.dataset.k; render();});
 
 function renderDay(agenda){
   const sm=dayStartMin(), t0=+dayStart(now()), M=6e4, PXH=52;
@@ -316,9 +397,13 @@ function renderDay(agenda){
   const work=[[t0+sm*M,t0+(sm+180)*M],[t0+(sm+240)*M,t0+(sm+540)*M]];
   const v0=t0+(Math.floor(sm/60)*60-0)*M, v1=t0+(Math.ceil((sm+540)/60)*60)*M, y=x=>(x-v0)/36e5*PXH;
   const items=agenda.map(t=>({t,s:span(t)})).filter(o=>o.s).sort((a,b)=>a.s[0]-b.s[0]);
+  const ad=agenda.filter(allDay);
+  $('allday').innerHTML=ad.length?`<p class="lbl">Sans horaire aujourd'hui</p><ul>${ad.map(t=>`<li style="list-style-color:${tagCol(t)}">${isDone(t)?'<s>':''}${esc(t.name)}${isDone(t)?'</s>':''}${+t.time_estimate?' · '+esc(fmtH(+t.time_estimate/6e4)):''}</span></li>`).join('')}</ul>`:'';
+  const used=new Set(agenda.flatMap(t=>t.tags).filter(g=>TAG_COL[g]));
+  $('legend').innerHTML=[...used].map(g=>`<span><i style="background:${TAG_COL[g]}"></i>${esc(g)}</span>`).join('')+(agenda.some(t=>!t.tags.some(g=>TAG_COL[g]))?'<span><i style="background:#a7aaa3"></i>sans étiquette</span>':'');
   const spans=items.map(o=>o.s);
   const merged=[]; spans.forEach(([a,b])=>{const l=merged[merged.length-1]; if(l&&a<=l[1]) l[1]=Math.max(l[1],b); else merged.push([a,b]);});
-  const busy=merged.reduce((n,[a,b])=>n+(b-a)/M,0), cls=busy>480?'over':busy>=420?'full':'';
+  const busy=merged.reduce((n,[a,b])=>n+(b-a)/M,0)+ad.reduce((n,t)=>n+(+t.time_estimate||0)/M,0), cls=busy>480?'over':busy>=420?'full':'';
   const el=$('load'); el.className='load '+cls;
   el.innerHTML=`${esc(fmtH(busy))} planifiées sur 8h <span>· ${busy>480?'surchargée de '+esc(fmtH(busy-480)):busy>=420?'journée complète':'reste '+esc(fmtH(480-busy))+' à planifier'}</span>`;
   $('gauge').className='gauge '+cls; $('gauge').firstChild.style.width=Math.min(100,busy/480*100)+'%';
@@ -333,7 +418,8 @@ function renderDay(agenda){
   const nl=Math.max(1,lanes.length);
   h+=inView.map(o=>{const {t}=o,[a,b]=o.s, top=Math.max(0,y(a)), ht=Math.max(22,y(Math.min(b,v1))-top-2);
     const url=/^https:\/\//.test(t.url||'')?t.url:'#';
-    return `<div class="ev ${inWork(a)&&inWork(b)?'':'out'} ${isDone(t)?'done':''}" style="top:${top}px;height:${ht}px;left:calc(48px + (100% - 52px)*${o.lane}/${nl});right:auto;width:calc((100% - 52px)/${nl} - 2px)" title="${esc(hm(a)+'–'+hm(b)+' '+t.name)}"><em>${esc(hm(a))}${t.start_date?'':' ≈'}</em><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div>`;}).join('');
+    const c=tagCol(t);
+    return `<div class="ev ${inWork(a)&&inWork(b)?'':'out'} ${isDone(t)?'done':''}" style="border-left-color:${c};background:color-mix(in srgb,${c} 24%,var(--zone));top:${top}px;height:${ht}px;left:calc(48px + (100% - 52px)*${o.lane}/${nl});right:auto;width:calc((100% - 52px)/${nl} - 2px)" title="${esc(hm(a)+'–'+hm(b)+' '+t.name)}"><em>${esc(hm(a))}${t.start_date?'':' ≈'}</em><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div>`;}).join('');
   if(+now()>=v0&&+now()<=v1) h+=`<div class="now" style="top:${y(+now())}px" title="Maintenant"></div>`;
   const cal=$('cal'); cal.style.height=y(v1)+'px'; cal.innerHTML=h;
   $('outside').innerHTML=outside.length?`<p class="lbl">Hors horaires</p><ul>${outside.map(o=>`<li>${esc(hm(o.s[1]))} · ${esc(o.t.name)}</li>`).join('')}</ul>`:'';
@@ -342,7 +428,11 @@ function renderDay(agenda){
   return free.length;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.seg button'); if(!b) return; try{localStorage.setItem(DAYKEY,JSON.stringify({d:dayStart(now()).toDateString(),m:+b.dataset.st}))}catch{} render();});
-function route(){const v=(location.hash.slice(1)||'jour'); const ok=['jour','backlog','alertes','semaine'].includes(v)?v:'jour';
+const addOpen={};
+function syncAdd(v){const o=addOpen[v]??(v==='jour'); $('add').hidden=!o; $('addtog').textContent=o?'Masquer l\'ajout':'+ Nouvelle tâche'; $('addtog').setAttribute('aria-expanded',o);}
+$('addtog').addEventListener('click',()=>{const v=curView(); addOpen[v]=!(addOpen[v]??(v==='jour')); syncAdd(v); if(addOpen[v]) $('f-name').focus();});
+function curView(){const v=location.hash.slice(1)||'jour'; return ['jour','backlog','alertes','semaine'].includes(v)?v:'jour';}
+function route(){const ok=curView(); syncAdd(ok);
   document.querySelectorAll('[data-view]').forEach(s=>s.hidden=s.dataset.view!==ok);
   document.querySelectorAll('nav a').forEach(a=>a.toggleAttribute('aria-current',a.dataset.v===ok));}
 addEventListener('hashchange',route); route();
@@ -395,12 +485,12 @@ document.addEventListener('change',e=>{const s=e.target.closest('.tysel'); if(s)
 $('add').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('f-name').value.trim(); if(!name) return; const list_id=$('f-list').value;
   const body={name}; const pr=$('f-pr').value; if(pr) body.priority=PR_NUM[pr];
-  if($('f-due').value){ body.due_date=new Date($('f-due').value).getTime(); body.due_date_time=true; }
+  if($('f-due').value){ const tm=$('f-time').value; body.due_date=new Date($('f-due').value+'T'+(tm||'00:00')).getTime(); body.due_date_time=!!tm; }
   const ty=$('f-type').value, f=TYPE_FIELD[LIST_FOLDER[list_id]]; if(ty&&f) body.custom_fields=[{id:f.id,value:f.opts[TYPE_NAMES.indexOf(ty)]}];
   if($('f-tag').value) body.tags=[$('f-tag').value];
   if($('f-dur').value) body.time_estimate=+$('f-dur').value*6e4;
   $('f-go').disabled=true;
-  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value='';
+  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-time').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value='';
     say(`Tâche « ${name} » ajoutée.`,true); load(); }
   catch(err){ say(explain(err)+' Vérifie dans ClickUp que la tâche n\'a pas été créée avant de recommencer.'); }
   finally{ $('f-go').disabled=false; }});
@@ -409,7 +499,13 @@ $('login').addEventListener('submit',e=>{e.preventDefault(); const v=$('l-tok').
   token=v; $('l-tok').value=''; $('l-err').textContent=''; if($('l-keep').checked) store.set(v); load();});
 $('logout').addEventListener('click',()=>{store.set('');token='';tasks=[];render();showLogin(true);});
 $('refresh').addEventListener('click',load);
-$('copy').addEventListener('click',async()=>{ try{ await navigator.clipboard.writeText($('rep').value); $('copied').textContent='Copié.'; }catch{ $('rep').select(); $('copied').textContent='Sélectionné : fais Ctrl+C.'; }});
+$('copy').addEventListener('click',async()=>{
+  const rows=[...$('rep').rows].map(r=>[...r.cells].map(c=>c.querySelector('input')?c.querySelector('input').value:c.textContent.trim()));
+  const tsv=rows.map(r=>r.join('\t')).join('\n');
+  const html='<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Arial;font-size:11pt">'+rows.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${esc(c)}</td>`:`<th style="background:#e8eadf">${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>';
+  try{ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([tsv],{type:'text/plain'})})]); $('copied').textContent='Copié : colle-le dans ton mail, Word ou Excel.'; }
+  catch{ try{ await navigator.clipboard.writeText(tsv); $('copied').textContent='Copié en texte (colle-le dans Excel).'; }catch{ $('copied').textContent='Copie impossible dans ce navigateur.'; } }
+});
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&token&&loadedAt&&Date.now()-loadedAt>12e4) load(); });
 timer=setInterval(()=>{ if(!document.hidden&&token) load(); },3e5);
 
