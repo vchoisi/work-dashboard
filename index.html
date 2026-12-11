@@ -78,6 +78,8 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 .empty{color:var(--mut);padding:12px 0;border-top:1px solid var(--line)}
 .fresh{font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
+.repgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}@media(max-width:1100px){.repgrid{grid-template-columns:minmax(0,1fr)}}
+.syn h3{font-size:16px;margin:14px 0 4px}.syn ul{margin:0;padding-left:20px}.syn li{margin:4px 0}
 .sug{font:500 12px Inter,sans-serif;border:1px dashed var(--hot);color:var(--hot);background:transparent;border-radius:99px;padding:0 8px;min-height:26px;cursor:pointer}
 .hint{font-size:13px;color:var(--mut);grid-column:1/-1;margin:-4px 0 0;min-height:1em}
 .ppd summary{display:flex;align-items:baseline;gap:12px;cursor:pointer;list-style:none;margin:4px 0 12px;min-height:44px}.ppd summary::-webkit-details-marker{display:none}
@@ -172,7 +174,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 17h00</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 17h15</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -219,11 +221,15 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
         <div class="legend"><span><i style="background:var(--ok)"></i>Achevé cette semaine</span><span><i style="background:color-mix(in srgb,var(--co2) 45%,transparent)"></i>Reste à faire</span></div>
         <div class="bars" id="wk-bars"></div></div>
     </div>
-    <div class="panel" style="margin-top:24px"><h2>Reporting <small id="rep-w"></small></h2>
+    <div class="repgrid"><div class="panel" style="margin-top:24px"><h2>Reporting <small id="rep-w"></small></h2>
       <div class="nextbar" style="margin:4px 0 8px"><button class="btn ghost" id="rep-prev" type="button">← Période précédente</button><button class="btn ghost" id="rep-next" type="button">Période suivante →</button></div>
       <p class="sub">Période du vendredi au jeudi. Temps passé calculé à partir des créneaux (1 j = 8h, par tranche de 0,25 j). Pour chaque sujet, les phases déjà atteintes s'affichent toujours, même à 0 j. Avancement et reste à faire sont à saisir, ils restent enregistrés dans ce navigateur.</p>
       <div class="scroll"><table class="rep" id="rep"><thead><tr><th>Sujet</th><th>Phase</th><th>Avancement</th><th>Temps passé</th><th>Reste à faire</th></tr></thead><tbody></tbody></table></div>
       <p><button class="btn" id="copy" type="button">Copier le tableau</button> <span id="copied" class="sub" style="display:inline"></span></p></div>
+    <div class="panel syn" style="margin-top:24px"><h2>Synthèse</h2>
+      <p class="sub">Reprise des notes des tâches Résumés de la période. Une ligne qui commence par « Risque : » ou « Alerte : » (ou qui contient risque, alerte, bloquant) va dans la rubrique correspondante.</p>
+      <div id="syn"></div>
+      <p><button class="btn" id="syn-copy" type="button">Copier la synthèse</button> <span id="syn-copied" class="sub" style="display:inline"></span></p></div></div>
   </section>
 </div>
 </div>
@@ -257,7 +263,7 @@ function folderOf(t){return LIST_FOLDER[t.list?.id]||t.folder?.id}
 function typeOf(t){const f=(t.custom_fields||[]).find(c=>c.name==='Type reporting'); if(!f||f.value==null||f.value==='') return '';
   const o=(f.type_config?.options||[]).find(o=>o.id===f.value||o.orderindex==f.value); return o?.name||'';}
 const TAGS=['jira','reunion','organisation','slack','mails','tache'];
-function norm(t){return {due_date_time:t.due_date_time,tags:(t.tags||[]).map(x=>x.name),id:t.id,name:t.name,url:t.url,status:t.status?.status||'',priority:t.priority?.priority||'',due_date:t.due_date,start_date:t.start_date,time_estimate:t.time_estimate,date_closed:t.date_closed,list:t.list,folder:t.folder,type:typeOf(t)};}
+function norm(t){return {desc:t.markdown_description||t.text_content||t.description||'',due_date_time:t.due_date_time,tags:(t.tags||[]).map(x=>x.name),id:t.id,name:t.name,url:t.url,status:t.status?.status||'',priority:t.priority?.priority||'',due_date:t.due_date,start_date:t.start_date,time_estimate:t.time_estimate,date_closed:t.date_closed,list:t.list,folder:t.folder,type:typeOf(t)};}
 
 const now=()=>new Date();
 const dayStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
@@ -412,11 +418,43 @@ function renderReport(){
     if(upto<0){ if(!ncm) rows.push({k:sj+'\u0001',sj,ph:'—',min:0,n:[]}); }
     else per.slice(0,upto+1).forEach(p=>rows.push({k:sj+'\u0001'+p.ph,sj,ph:p.ph,min:p.min,n:p.n}));
     if(ncm) rows.push({k:sj+'\u0001?',sj,ph:'Non classé',min:ncm,n:nc.filter(t=>minutesIn(t,ws,we)).map(t=>t.name)}); });
+  renderSyn(ws,we);
   $('rep-w').textContent=`du ${ws.toLocaleDateString('fr-FR')} au ${new Date(+we-1).toLocaleDateString('fr-FR')}`;
   $('rep-next').disabled=repOff>=0;
   $('rep').tBodies[0].innerHTML=rows.map((r,i)=>`<tr data-k="${esc(r.k)}"><td>${i&&rows[i-1].sj===r.sj?'':esc(r.sj)}</td><td title="${esc(r.n.join(' · '))}">${esc(r.ph)}</td><td><input class="rp" data-f="av" value="${esc(st[r.k]?.av||'')}" placeholder="ex. 60 %" aria-label="Avancement ${esc(r.sj)} ${esc(r.ph)}"></td><td class="n">${esc(j(r.min))}</td><td><input class="rp" data-f="raf" value="${esc(st[r.k]?.raf||'')}" placeholder="ex. 1,5 j" aria-label="Reste à faire ${esc(r.sj)} ${esc(r.ph)}"></td></tr>`).join('');
 }
 document.addEventListener('input',e=>{const i=e.target.closest('.rp'); if(!i) return; const [ps]=repPeriod(), st=repStore(ps), k=i.closest('tr').dataset.k; (st[k]??={})[i.dataset.f]=i.value; try{localStorage.setItem(REPKEY+ps.toDateString(),JSON.stringify(st))}catch{}});
+// Synthèse à partir des tâches Résumés (lecture des notes, sans résumé automatique)
+const RES_LISTS=['1200690000017951','1200690000017944'];
+function parseResume(md){ const out=[]; let cur='';
+  String(md).split(/\r?\n/).forEach(l=>{ const line=l.trim(); if(!line) return;
+    let m=line.match(/^[*\-•]\s+(.*)$/);
+    if(m){ out.push([cur,m[1].trim()]); return; }
+    m=line.match(/^([^:]{2,40}?)\s*:\s*(.*)$/);
+    if(m&&!/^(risques?|alertes?)$/i.test(m[1].trim())){ cur=m[1].replace(/[*_#]/g,'').trim(); if(m[2].trim()) out.push([cur,m[2].trim()]); return; }
+    out.push([cur,line.replace(/^#+\s*/,'')]); });
+  return out; }
+function sujetOf(name){ const n=plain(name); return REP_SUJETS.find(x=>plain(x)===n)||name||'Général'; }
+function renderSyn(ws,we){
+  const notes=tasks.filter(t=>RES_LISTS.includes(t.list?.id)&&t.desc).filter(t=>{const d=due(t)??+t.date_closed; return d>=ws&&d<we;});
+  const S={faits:{},risques:{},alertes:{}};
+  notes.forEach(t=>parseResume(t.desc).forEach(([pj,txt])=>{ let k='faits', x=txt;
+    const m=txt.match(/^(risques?|alertes?)\s*[:\-–]\s*(.*)$/i);
+    if(m){ k=/^r/i.test(m[1])?'risques':'alertes'; x=m[2]; }
+    else if(/\balertes?\b|\bbloquant|\bbloqu[ée]/i.test(txt)) k='alertes';
+    else if(/\brisques?\b/i.test(txt)) k='risques';
+    (S[k][sujetOf(pj)]??=[]).push(x.replace(/\*\*/g,'')); }));
+  const sec=(title,o,empty)=>{const ks=Object.keys(o); return `<h3>${title}</h3>`+(ks.length?'<ul>'+ks.map(p=>`<li><b>${esc(p)}</b> : ${o[p].map(esc).join(' ; ')}</li>`).join('')+'</ul>':`<p class="sub">${empty}</p>`);};
+  $('syn').innerHTML=notes.length?sec('Faits marquants de la semaine',S.faits,'Rien de noté.')+sec('Risques',S.risques,'Aucun risque noté.')+sec('Alertes',S.alertes,'Aucune alerte notée.')
+    :'<p class="sub">Aucune note dans les tâches Résumés sur cette période.</p>';
+  window.__syn=S;
+}
+$('syn-copy').addEventListener('click',async()=>{ const S=window.__syn||{faits:{},risques:{},alertes:{}};
+  const parts=[['Faits marquants de la semaine',S.faits],['Risques',S.risques],['Alertes',S.alertes]].filter(([,o],i)=>i===0||Object.keys(o).length);
+  const txt=parts.map(([h,o])=>h+'\n'+Object.keys(o).map(p=>`• ${p} : ${o[p].join(' ; ')}`).join('\n')).join('\n\n');
+  const html=parts.map(([h,o])=>`<p><b>${esc(h)}</b></p><ul>`+Object.keys(o).map(p=>`<li><b>${esc(p)}</b> : ${o[p].map(esc).join(' ; ')}</li>`).join('')+'</ul>').join('');
+  try{ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]); $('syn-copied').textContent='Copié.'; }
+  catch{ try{ await navigator.clipboard.writeText(txt); $('syn-copied').textContent='Copié en texte.'; }catch{ $('syn-copied').textContent='Copie impossible.'; } } });
 $('rep-prev').addEventListener('click',()=>{repOff--; renderReport();}); $('rep-next').addEventListener('click',()=>{if(repOff<0){repOff++; renderReport();}});
 
 // Préparer la prochaine journée
@@ -509,7 +547,7 @@ async function load(){
   if(!token){showLogin(true);return;}
   $('fresh').textContent='Chargement…';
   try{ let all=[], page=0, last=false;
-    while(!last&&page<20){ const q=new URLSearchParams({page,include_closed:'true',subtasks:'true'}); Object.keys(FOLDERS).forEach(f=>q.append('project_ids[]',f));
+    while(!last&&page<20){ const q=new URLSearchParams({page,include_closed:'true',subtasks:'true',include_markdown_description:'true'}); Object.keys(FOLDERS).forEach(f=>q.append('project_ids[]',f));
       // project_ids = dossiers dans l'API v2 (le paramètre folder_ids n'existe pas sur cet endpoint)
       const j=await api(`/team/${TEAM}/task?${q}`); all=all.concat(j.tasks||[]); last=j.last_page===true||(j.tasks||[]).length<100; page++; }
     tasks=all.map(norm).filter(t=>FOLDERS[folderOf(t)]); loadedAt=new Date(); showLogin(false); say('');
