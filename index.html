@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mon tableau de bord</title>
+<title>Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -20,6 +20,9 @@ h1,h2,h3{font-family:Manrope,Inter,sans-serif;font-weight:600;margin:0;text-wrap
 .strip{background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:18px max(3vw,16px) 0}
 .strip .top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;max-width:1440px;margin:auto}
 .strip h1{font-size:clamp(26px,4vw,38px);line-height:1.05}
+.subt{margin:4px 0 0;font-size:17px;color:var(--mut)}.subt b{color:var(--ink);font-weight:600}
+.tag{display:inline-flex;align-items:center;gap:2px;font-size:12px;border-radius:99px;padding:0 4px 0 8px;background:color-mix(in srgb,var(--hot) 14%,transparent);color:var(--ink)}.tag button{border:0;background:none;color:var(--mut);cursor:pointer;font-size:14px;line-height:1;padding:2px 4px;min-height:24px}
+.tagsel{font-size:12px;min-height:26px;padding:0 4px;width:auto;border-radius:99px;border:1px dashed var(--line);background:var(--bg);color:var(--mut)}
 .strip .meta{font-size:14px;color:var(--mut)}
 nav{display:flex;gap:4px;overflow-x:auto;max-width:1240px;margin:14px auto 0}
 nav a{flex:none;color:var(--ink);text-decoration:none;padding:10px 16px;border-radius:8px 8px 0 0;font-weight:500;min-height:44px;display:flex;align-items:center;gap:8px}
@@ -67,7 +70,7 @@ textarea.rep{width:100%;min-height:220px;font:14px/1.5 ui-monospace,Menlo,monosp
 .btn{min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--co2);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--co2);border:1px solid var(--line)}
 .btn:disabled{opacity:.5;cursor:default}
-form.add{border:1px solid var(--line);display:grid;grid-template-columns:minmax(0,2fr) repeat(4,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--zone);border-radius:10px;padding:14px;margin-bottom:24px}
+form.add{border:1px solid var(--line);display:grid;grid-template-columns:minmax(0,2fr) repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--zone);border-radius:10px;padding:14px;margin-bottom:24px}
 label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%}
 .banner{border-radius:10px;padding:12px 16px;margin-bottom:16px;background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
@@ -118,7 +121,7 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 </head>
 <body>
 <header class="strip">
-  <div class="top"><h1 id="hello">Ma journée</h1><span class="meta" id="today"></span></div>
+  <div class="top"><div><h1>Dashboard</h1><p class="subt" id="subtitle"></p></div><span class="meta" id="today"></span></div>
   <nav aria-label="Vues">
     <a href="#jour" data-v="jour">Ma journée <span class="n" id="n-jour">·</span></a>
     <a href="#backlog" data-v="backlog">Backlog <span class="n" id="n-backlog">·</span></a>
@@ -155,6 +158,7 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
     <label>Priorité<select id="f-pr"><option value="">Aucune</option><option value="urgent">Urgente</option><option value="high">Haute</option><option value="normal" selected>Normale</option><option value="low">Basse</option></select></label>
     <label>Échéance<input id="f-due" type="datetime-local"></label>
     <label>Type reporting<select id="f-type"></select></label>
+    <label>Étiquette<select id="f-tag"><option value="">—</option><option>jira</option><option>reunion</option><option>organisation</option><option>slack</option><option>mails</option></select></label>
     <button class="btn" id="f-go">Ajouter</button>
   </form>
 
@@ -212,7 +216,8 @@ async function api(path,opt={}){
 function folderOf(t){return t.folder?.id||LIST_FOLDER[t.list?.id]}
 function typeOf(t){const f=(t.custom_fields||[]).find(c=>c.name==='Type reporting'); if(!f||f.value==null||f.value==='') return '';
   const o=(f.type_config?.options||[]).find(o=>o.id===f.value||o.orderindex==f.value); return o?.name||'';}
-function norm(t){return {id:t.id,name:t.name,url:t.url,status:t.status?.status||'',priority:t.priority?.priority||'',due_date:t.due_date,start_date:t.start_date,time_estimate:t.time_estimate,date_closed:t.date_closed,list:t.list,folder:t.folder,type:typeOf(t)};}
+const TAGS=['jira','reunion','organisation','slack','mails'];
+function norm(t){return {tags:(t.tags||[]).map(x=>x.name),id:t.id,name:t.name,url:t.url,status:t.status?.status||'',priority:t.priority?.priority||'',due_date:t.due_date,start_date:t.start_date,time_estimate:t.time_estimate,date_closed:t.date_closed,list:t.list,folder:t.folder,type:typeOf(t)};}
 
 const now=()=>new Date();
 const dayStart=d=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
@@ -222,10 +227,13 @@ const dfr=ms=>new Date(ms).toLocaleDateString('fr-FR',{weekday:'short',day:'nume
 const isDone=t=>t.status==='achevé';
 const due=t=>t.due_date?+t.due_date:null;
 // Début : date de début ClickUp, sinon échéance moins la durée estimée
-const start=t=>t.start_date?+t.start_date:(due(t)&&+t.time_estimate?due(t)-(+t.time_estimate):null);
+// Règle : sans date de début, le début = l'échéance et la fin = début + durée estimée (30 min par défaut)
+const dur=t=>(+t.time_estimate)||30*6e4;
+const start=t=>t.start_date?+t.start_date:due(t);
+const end=t=>t.start_date?(due(t)??(+t.start_date+dur(t))):(due(t)?due(t)+dur(t):null);
 const when=t=>start(t)??due(t);
 const DEF_MIN=30; // durée par défaut quand ni début ni durée estimée
-const span=t=>{const e=due(t), b=start(t); if(b&&e&&e>b) return [b,e]; if(e) return [e-DEF_MIN*6e4,e]; return null;};
+const span=t=>{const a=start(t), b=end(t); if(a&&b&&b>a) return [a,b]; if(a) return [a,a+dur(t)]; return null;};
 const DAYKEY='kp-day-start';
 const dayStartMin=()=>{try{const j=JSON.parse(localStorage.getItem(DAYKEY)||'{}'); if(j.d===dayStart(now()).toDateString()) return j.m;}catch{} return 540;};
 const fmtH=min=>{const h=Math.floor(min/60), m=Math.round(min%60); return h+'h'+(m?String(m).padStart(2,'0'):'');};
@@ -244,6 +252,8 @@ function row(t,{time=false}={}){
   if(!time&&d) bits.push(`<span class="${late?'late':''}">${late?'En retard · ':''}${esc(dfr(d))}${new Date(d).getHours()?' '+esc(hm(d)):''}</span>`);
   if(t.priority) bits.push(`<span class="pr ${esc(t.priority)}">${esc(PR_FR[t.priority]||t.priority)}</span>`);
   bits.push(`<span>${esc(proj(t))}</span>`);
+  t.tags.forEach(g=>bits.push(`<span class="tag">${esc(g)}<button type="button" class="untag" data-tag="${esc(g)}" aria-label="Retirer l'étiquette ${esc(g)}">×</button></span>`));
+  const freeTags=TAGS.filter(g=>!t.tags.includes(g)); if(freeTags.length) bits.push(`<select class="tagsel" aria-label="Ajouter une étiquette"><option value="">+ étiquette</option>${freeTags.map(g=>`<option>${esc(g)}</option>`).join('')}</select>`);
   bits.push(`<select class="tysel${t.type?'':' none'}" aria-label="Type reporting de ${esc(t.name)}"><option value="">${t.type?'Retirer le type':'+ Type reporting'}</option>${TYPE_NAMES.map(n=>`<option${n===t.type?' selected':''}>${esc(n)}</option>`).join('')}</select>`);
   const past=time&&d&&d<now();
   return `<div class="row ${time?'':'noT'} ${isDone(t)?'done':''} ${past?'past':''}" data-id="${esc(t.id)}">`+
@@ -263,14 +273,18 @@ function render(){
   const ws=weekStart(), we=new Date(+ws+7*864e5);
   const doneWk=tasks.filter(t=>isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we);
   const agendaLeft=agenda.filter(t=>!isDone(t)&&due(t)>=now()).length;
-  $('hello').textContent=agenda.length?`${agenda.length} créneaux aujourd'hui, ${prio.length} actions prioritaires`:'Ma journée';
   $('kpis').innerHTML=[[agendaLeft,'créneaux restants'],[prio.length,'actions prioritaires'],[late.length,'en retard',late.length?'hot':''],[open.length,'tâches ouvertes']].map(k=>`<div class="kpi ${k[2]||''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
   $('agenda-n').textContent=`${agenda.filter(isDone).length}/${agenda.length} faits`;
-  renderDay(agenda);
-  const pg={}; open.forEach(t=>(pg[proj(t)]??=[]).push(t));
-  const pnames=Object.keys(pg).sort((a,b)=>{const s=k=>Math.min(...pg[k].map(t=>PR_ORD[t.priority]??4)); return s(a)-s(b)||pg[b].length-pg[a].length;});
-  $('pp').innerHTML=pnames.length?pnames.map(n=>{const l=pg[n].sort(byPr), top=l.slice(0,5);
-    return `<div class="col"><h3>${esc(n)} <small>${l.length} ouvertes</small></h3>${top.map(t=>row(t)).join('')}${l.length>5?`<div class="empty"><a href="#backlog">Voir les ${l.length-5} autres dans le backlog</a></div>`:''}</div>`;}).join(''):'<div class="empty">Aucune tâche ouverte.</div>';
+  const nFree=renderDay(agenda);
+  // Prioritaires : Projets 2026 seulement, priorité urgente ou haute
+  const open26=open.filter(t=>folderOf(t)==='901516620957'), hp=t=>t.priority==='urgent'||t.priority==='high';
+  const prio26=open26.filter(hp), meetings=agenda.filter(t=>t.tags.includes('reunion')).length;
+  const pl=(n,a,b)=>`<b>${n}</b> ${n>1?b:a}`;
+  $('subtitle').innerHTML=`${pl(meetings,'réunion','réunions')}, ${pl(nFree,'créneau libre','créneaux libres')} et ${pl(prio26.length,'action prioritaire','actions prioritaires')} aujourd'hui`;
+  const pg={}; open26.forEach(t=>(pg[proj(t)]??=[]).push(t));
+  const pnames=Object.keys(pg).sort((a,b)=>pg[b].filter(hp).length-pg[a].filter(hp).length||pg[b].length-pg[a].length);
+  $('pp').innerHTML=pnames.length?pnames.map(n=>{const l=pg[n].sort(byPr), top=l.filter(hp), rest=l.length-top.length;
+    return `<div class="col"><h3>${esc(n)} <small>${top.length} prioritaire${top.length>1?'s':''}</small></h3>${top.length?top.map(t=>row(t)).join(''):'<div class="empty">Aucune tâche urgente ou haute.</div>'}${rest?`<div class="empty"><a href="#backlog">${rest>1?`Voir les ${rest} autres tâches`:'Voir l\'autre tâche'} dans le backlog</a></div>`:''}</div>`;}).join(''):'<div class="empty">Aucune tâche ouverte dans Projets 2026.</div>';
   const groups={}; open.forEach(t=>(groups[proj(t)]??=[]).push(t));
   const names=Object.keys(groups).sort((a,b)=>groups[b].length-groups[a].length);
   $('cols').innerHTML=names.length?names.map(n=>`<div class="col"><h3>${esc(n)} <small>${groups[n].length}</small></h3>${groups[n].sort(byPr).map(t=>row(t)).join('')}</div>`).join(''):'<div class="empty">Aucune tâche ouverte.</div>';
@@ -315,12 +329,13 @@ function renderDay(agenda){
   const nl=Math.max(1,lanes.length);
   h+=inView.map(o=>{const {t}=o,[a,b]=o.s, top=Math.max(0,y(a)), ht=Math.max(22,y(Math.min(b,v1))-top-2);
     const url=/^https:\/\//.test(t.url||'')?t.url:'#';
-    return `<div class="ev ${inWork(a)&&inWork(b)?'':'out'} ${isDone(t)?'done':''}" style="top:${top}px;height:${ht}px;left:calc(48px + (100% - 52px)*${o.lane}/${nl});right:auto;width:calc((100% - 52px)/${nl} - 2px)" title="${esc(hm(a)+'–'+hm(b)+' '+t.name)}"><em>${esc(hm(a))}${t.start_date||+t.time_estimate?'':' ≈'}</em><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div>`;}).join('');
+    return `<div class="ev ${inWork(a)&&inWork(b)?'':'out'} ${isDone(t)?'done':''}" style="top:${top}px;height:${ht}px;left:calc(48px + (100% - 52px)*${o.lane}/${nl});right:auto;width:calc((100% - 52px)/${nl} - 2px)" title="${esc(hm(a)+'–'+hm(b)+' '+t.name)}"><em>${esc(hm(a))}${t.start_date?'':' ≈'}</em><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div>`;}).join('');
   if(+now()>=v0&&+now()<=v1) h+=`<div class="now" style="top:${y(+now())}px" title="Maintenant"></div>`;
   const cal=$('cal'); cal.style.height=y(v1)+'px'; cal.innerHTML=h;
   $('outside').innerHTML=outside.length?`<p class="lbl">Hors horaires</p><ul>${outside.map(o=>`<li>${esc(hm(o.s[1]))} · ${esc(o.t.name)}</li>`).join('')}</ul>`:'';
   const free=[]; work.forEach(([a,b])=>{let c=Math.max(a,Math.min(b,+now())); merged.forEach(([x,yy])=>{if(yy<=c||x>=b)return; if(x>c&&x-c>=15*M) free.push([c,x]); c=Math.max(c,yy);}); if(b-c>=15*M) free.push([c,b]);});
   $('free').innerHTML=free.length?'<ul>'+free.map(([a,b])=>`<li>${esc(hm(a))} – ${esc(hm(b))} <span class="sub" style="display:inline">(${esc(fmtH((b-a)/M))})</span></li>`).join('')+'</ul>':'<p class="sub">Plus de créneau libre aujourd\'hui.</p>';
+  return free.length;
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.seg button'); if(!b) return; try{localStorage.setItem(DAYKEY,JSON.stringify({d:dayStart(now()).toDateString(),m:+b.dataset.st}))}catch{} render();});
 function route(){const v=(location.hash.slice(1)||'jour'); const ok=['jour','backlog','alertes','semaine'].includes(v)?v:'jour';
@@ -363,6 +378,14 @@ async function setType(id,name){
   catch(e){ t.type=before; render(); say(explain(e)); }
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.st'); if(b){const r=b.closest('.row'); if(r) setStatus(r.dataset.id);}});
+async function setTag(id,tag,add){
+  const t=tasks.find(x=>x.id===id); if(!t) return; const before=[...t.tags];
+  try{ await api(`/task/${encodeURIComponent(id)}/tag/${encodeURIComponent(tag)}`,{method:add?'POST':'DELETE'});
+       t.tags=add?[...t.tags,tag]:t.tags.filter(g=>g!==tag); render(); say(add?`Étiquette ${tag} ajoutée à « ${t.name} ».`:`Étiquette ${tag} retirée de « ${t.name} ».`,true); }
+  catch(e){ t.tags=before; render(); say(explain(e)); }
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.untag'); if(b){const r=b.closest('.row'); if(r) setTag(r.dataset.id,b.dataset.tag,false);}});
+document.addEventListener('change',e=>{const s=e.target.closest('.tagsel'); if(s&&s.value){const r=s.closest('.row'); if(r) setTag(r.dataset.id,s.value,true);}});
 document.addEventListener('change',e=>{const s=e.target.closest('.tysel'); if(s){const r=s.closest('.row'); if(r) setType(r.dataset.id,s.value);}});
 
 $('add').addEventListener('submit',async e=>{e.preventDefault();
@@ -370,8 +393,9 @@ $('add').addEventListener('submit',async e=>{e.preventDefault();
   const body={name}; const pr=$('f-pr').value; if(pr) body.priority=PR_NUM[pr];
   if($('f-due').value){ body.due_date=new Date($('f-due').value).getTime(); body.due_date_time=true; }
   const ty=$('f-type').value, f=TYPE_FIELD[LIST_FOLDER[list_id]]; if(ty&&f) body.custom_fields=[{id:f.id,value:f.opts[TYPE_NAMES.indexOf(ty)]}];
+  if($('f-tag').value) body.tags=[$('f-tag').value];
   $('f-go').disabled=true;
-  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-type').value='';
+  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-type').value=''; $('f-tag').value='';
     say(`Tâche « ${name} » ajoutée.`,true); load(); }
   catch(err){ say(explain(err)+' Vérifie dans ClickUp que la tâche n\'a pas été créée avant de recommencer.'); }
   finally{ $('f-go').disabled=false; }});
