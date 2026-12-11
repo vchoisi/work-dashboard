@@ -70,7 +70,7 @@ textarea.rep{width:100%;min-height:220px;font:14px/1.5 ui-monospace,Menlo,monosp
 .btn{min-height:44px;padding:0 18px;border-radius:8px;border:0;background:var(--co2);color:#fff;font:600 15px Inter,sans-serif;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--co2);border:1px solid var(--line)}
 .btn:disabled{opacity:.5;cursor:default}
-form.add{border:1px solid var(--line);display:grid;grid-template-columns:minmax(0,2fr) repeat(5,minmax(0,1fr)) auto;gap:10px;align-items:end;background:var(--zone);border-radius:10px;padding:14px;margin-bottom:24px}
+form.add{border:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end;background:var(--zone);border-radius:10px;padding:14px;margin-bottom:24px}
 label{font-size:13px;color:var(--mut);display:grid;gap:4px}
 input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--bg);color:var(--ink);width:100%}
 .banner{border-radius:10px;padding:12px 16px;margin-bottom:16px;background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
@@ -114,7 +114,7 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 .err{color:var(--hot);min-height:1em}
 .tysel{font-size:12px;min-height:26px;padding:0 4px;width:auto;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .tysel.none{border-style:dashed;color:var(--co2)}
-@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}form.add{grid-template-columns:repeat(2,minmax(0,1fr))}form.add .wide{grid-column:1/-1}}
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}form.add{grid-template-columns:repeat(2,minmax(0,1fr))}}form.add .wide{grid-column:1/-1}
 @media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.row{grid-template-columns:52px 36px minmax(0,1fr)}.t{font-size:16px}.bars .b{grid-template-columns:90px minmax(0,1fr) 56px;font-size:14px}}
 @media(prefers-reduced-motion:no-preference){.row{transition:opacity .25s}.row.busy{opacity:.45}}
 </style>
@@ -157,6 +157,7 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
     <label>Projet<select id="f-list"></select></label>
     <label>Priorité<select id="f-pr"><option value="">Aucune</option><option value="urgent">Urgente</option><option value="high">Haute</option><option value="normal" selected>Normale</option><option value="low">Basse</option></select></label>
     <label>Échéance<input id="f-due" type="datetime-local"></label>
+    <label>Durée<select id="f-dur"><option value="">—</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">1h</option><option value="90">1h30</option><option value="120">2h</option><option value="180">3h</option><option value="240">4h</option><option value="480">1 jour</option></select></label>
     <label>Type reporting<select id="f-type"></select></label>
     <label>Étiquette<select id="f-tag"><option value="">—</option><option>jira</option><option>reunion</option><option>organisation</option><option>slack</option><option>mails</option></select></label>
     <button class="btn" id="f-go">Ajouter</button>
@@ -213,7 +214,7 @@ async function api(path,opt={}){
   if(!r.ok){const e=new Error(j.err||('HTTP '+r.status)); e.status=r.status; throw e;}
   return j;
 }
-function folderOf(t){return t.folder?.id||LIST_FOLDER[t.list?.id]}
+function folderOf(t){return LIST_FOLDER[t.list?.id]||t.folder?.id}
 function typeOf(t){const f=(t.custom_fields||[]).find(c=>c.name==='Type reporting'); if(!f||f.value==null||f.value==='') return '';
   const o=(f.type_config?.options||[]).find(o=>o.id===f.value||o.orderindex==f.value); return o?.name||'';}
 const TAGS=['jira','reunion','organisation','slack','mails'];
@@ -266,14 +267,17 @@ const byPr=(a,b)=>(PR_ORD[a.priority]??4)-(PR_ORD[b.priority]??4)||(due(a)??9e15
 
 function render(){
   const t0=dayStart(now()), t1=new Date(+t0+864e5), open=tasks.filter(t=>!isDone(t));
-  const agenda=tasks.filter(t=>when(t)&&when(t)>=t0&&when(t)<t1).sort((a,b)=>when(a)-when(b));
+  // « Ma journée » ne montre que Projets 2026 ; 2027 reste dans le backlog, les alertes et la semaine
+  const cur=tasks.filter(t=>folderOf(t)==='901516620957'), openCur=cur.filter(t=>!isDone(t));
+  const agenda=cur.filter(t=>when(t)&&when(t)>=t0&&when(t)<t1).sort((a,b)=>when(a)-when(b));
   const prio=open.filter(t=>t.priority==='urgent'||t.priority==='high').sort(byPr);
   const late=open.filter(t=>due(t)&&due(t)<t0).sort((a,b)=>due(a)-due(b));
   const notype=tasks.filter(t=>!t.type);
   const ws=weekStart(), we=new Date(+ws+7*864e5);
   const doneWk=tasks.filter(t=>isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we);
   const agendaLeft=agenda.filter(t=>!isDone(t)&&due(t)>=now()).length;
-  $('kpis').innerHTML=[[agendaLeft,'créneaux restants'],[prio.length,'actions prioritaires'],[late.length,'en retard',late.length?'hot':''],[open.length,'tâches ouvertes']].map(k=>`<div class="kpi ${k[2]||''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
+  const lateCur=late.filter(t=>cur.includes(t));
+  $('kpis').innerHTML=[[agendaLeft,'créneaux restants'],[openCur.filter(t=>t.priority==='urgent'||t.priority==='high').length,'actions prioritaires'],[lateCur.length,'en retard',lateCur.length?'hot':''],[openCur.length,'tâches ouvertes']].map(k=>`<div class="kpi ${k[2]||''}"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
   $('agenda-n').textContent=`${agenda.filter(isDone).length}/${agenda.length} faits`;
   const nFree=renderDay(agenda);
   // Prioritaires : Projets 2026 seulement, priorité urgente ou haute
@@ -394,8 +398,9 @@ $('add').addEventListener('submit',async e=>{e.preventDefault();
   if($('f-due').value){ body.due_date=new Date($('f-due').value).getTime(); body.due_date_time=true; }
   const ty=$('f-type').value, f=TYPE_FIELD[LIST_FOLDER[list_id]]; if(ty&&f) body.custom_fields=[{id:f.id,value:f.opts[TYPE_NAMES.indexOf(ty)]}];
   if($('f-tag').value) body.tags=[$('f-tag').value];
+  if($('f-dur').value) body.time_estimate=+$('f-dur').value*6e4;
   $('f-go').disabled=true;
-  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-type').value=''; $('f-tag').value='';
+  try{ await api(`/list/${list_id}/task`,{method:'POST',body:JSON.stringify(body)}); $('f-name').value=''; $('f-due').value=''; $('f-type').value=''; $('f-tag').value=''; $('f-dur').value='';
     say(`Tâche « ${name} » ajoutée.`,true); load(); }
   catch(err){ say(explain(err)+' Vérifie dans ClickUp que la tâche n\'a pas été créée avant de recommencer.'); }
   finally{ $('f-go').disabled=false; }});
