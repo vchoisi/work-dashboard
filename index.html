@@ -78,6 +78,18 @@ input,select{font:16px Inter,sans-serif;min-height:44px;border:1px solid var(--l
 .empty{color:var(--mut);padding:12px 0;border-top:1px solid var(--line)}
 .fresh{font-size:13px;color:var(--mut);display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 [hidden]{display:none!important}
+.rpt{margin-top:24px;background:var(--zone);border:1px solid var(--line);border-radius:16px;padding:20px}
+.rpt-h{display:flex;flex-wrap:wrap;gap:16px;justify-content:space-between;align-items:flex-start;margin-bottom:14px}
+.rpt-h h2{font:700 clamp(22px,2.6vw,30px)/1.1 Manrope,sans-serif;letter-spacing:.01em}
+.abs{min-width:260px;max-width:420px;flex:1;border-top:4px solid var(--hot);border-bottom:1px solid var(--line);padding:6px 0}
+.abs h3{font-size:14px;text-align:center;background:color-mix(in srgb,var(--hot) 22%,transparent);margin:0 0 6px;padding:2px}
+.abs ul,.syn ul{margin:0;padding-left:20px}.syn ul ul{font-size:14px}
+.rpt-b{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}@media(max-width:1000px){.rpt-b{grid-template-columns:minmax(0,1fr)}}
+.pill{background:var(--co2);color:var(--bg);text-align:center;border-radius:99px;padding:5px 12px;font-size:16px;margin:0 0 10px}
+.syn+.pill{margin-top:18px}
+table.rep thead th{background:color-mix(in srgb,var(--co2) 85%,transparent);color:var(--bg)}
+table.rep td.sj{font-weight:600;background:color-mix(in srgb,var(--co2) 8%,transparent)}
+.rpx{margin-top:6px;min-height:34px;font-size:14px}
 .repgrid{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px;align-items:start}@media(max-width:1100px){.repgrid{grid-template-columns:minmax(0,1fr)}}
 .syn h3{font-size:16px;margin:14px 0 4px}.syn ul{margin:0;padding-left:20px}.syn li{margin:4px 0}
 .sug{font:500 12px Inter,sans-serif;border:1px dashed var(--hot);color:var(--hot);background:transparent;border-radius:99px;padding:0 8px;min-height:26px;cursor:pointer}
@@ -174,7 +186,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 17h25</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 17h45</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -221,15 +233,19 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
         <div class="legend"><span><i style="background:var(--ok)"></i>Achevé cette semaine</span><span><i style="background:color-mix(in srgb,var(--co2) 45%,transparent)"></i>Reste à faire</span></div>
         <div class="bars" id="wk-bars"></div></div>
     </div>
-    <div class="repgrid"><div class="panel" style="margin-top:24px"><h2>Reporting <small id="rep-w"></small></h2>
-      <div class="nextbar" style="margin:4px 0 8px"><button class="btn ghost" id="rep-prev" type="button">← Période précédente</button><button class="btn ghost" id="rep-next" type="button">Période suivante →</button></div>
-      <p class="sub">Période du vendredi au jeudi. Temps passé calculé à partir des créneaux (1 j = 8h, par tranche de 0,25 j). Pour chaque sujet, les phases déjà atteintes s'affichent toujours, même à 0 j. Avancement et reste à faire sont à saisir, ils restent enregistrés dans ce navigateur.</p>
-      <div class="scroll"><table class="rep" id="rep"><thead><tr><th>Sujet</th><th>Phase</th><th>Avancement</th><th>Temps passé</th><th>Reste à faire</th></tr></thead><tbody></tbody></table></div>
-      <p><button class="btn" id="copy" type="button">Copier le tableau</button> <span id="copied" class="sub" style="display:inline"></span></p></div>
-    <div class="panel syn" style="margin-top:24px"><h2>Synthèse</h2>
-      <p class="sub">Chaque jeudi soir, Claude rédige la synthèse et l'enregistre dans ClickUp : elle s'affiche ici. Sans elle, reprise des notes des tâches Résumés de la période. Une ligne qui commence par « Risque : » ou « Alerte : » (ou qui contient risque, alerte, bloquant) va dans la rubrique correspondante.</p>
-      <div id="syn"></div>
-      <p><button class="btn" id="syn-copy" type="button">Copier la synthèse</button> <span id="syn-copied" class="sub" style="display:inline"></span></p></div></div>
+    <div class="rpt" id="rpt">
+      <div class="rpt-h"><h2 id="rpt-title">REPORTING</h2>
+        <div class="abs"><h3>Absences / Déplacements</h3><div id="abs"></div><input class="rpx" id="abs-x" placeholder="Ajouter (ex. 21/09 → 23/09 : formation)"></div></div>
+      <div class="nextbar" style="margin:0 0 14px"><button class="btn ghost" id="rep-prev" type="button">← Semaine précédente</button><button class="btn ghost" id="rep-next" type="button">Semaine suivante →</button><span class="sub" style="display:inline" id="rep-w"></span><button class="btn" id="copy" type="button" style="margin-left:auto">Copier le reporting</button><span id="copied" class="sub" style="display:inline"></span></div>
+      <div class="rpt-b">
+        <div><h3 class="pill">Backlog</h3>
+          <div class="scroll"><table class="rep" id="rep"><thead><tr><th>Sujet</th><th>Phase</th><th>Avancement</th><th>Temps passé</th><th>RAF</th></tr></thead><tbody></tbody></table></div></div>
+        <div><h3 class="pill">Actualités</h3><div id="syn" class="syn"></div>
+          <h3 class="pill">Prochaines MEP</h3><div id="mep" class="syn"></div><input class="rpx" id="mep-x" placeholder="Ajouter (ex. 18/12 : MEP CRM)"></div>
+      </div>
+      <p class="sub" style="margin-top:14px">Période du vendredi au jeudi. Temps passé calculé à partir des créneaux (1 j = 8h, par tranche de 0,25 j) ; les phases déjà atteintes s'affichent même à 0 j. Absences : tâches de type Congé ou dont le titre contient congé, formation, déplacement, absence. Prochaines MEP : tâches à venir dont le titre contient MEP. Actualités : synthèse rédigée par Claude le jeudi soir, sinon reprise des notes Résumés. Les champs saisis restent enregistrés dans ce navigateur.</p>
+      <button class="btn ghost" id="syn-copy" type="button" hidden></button><span id="syn-copied" hidden></span>
+    </div>
   </section>
 </div>
 </div>
@@ -401,6 +417,8 @@ function render(){
 const REP_SUJETS=['Padawan','R2D2','Reco ACPR'];
 const PHASES=['Evaluation','Conception','Suivi dev','Suivi recette','Suivi prod'];
 const REPKEY='kp-report-'; let repOff=0;
+function isoWeek(d){const x=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const dn=x.getUTCDay()||7; x.setUTCDate(x.getUTCDate()+4-dn); const y=x.getUTCFullYear(); return {w:Math.ceil(((x-Date.UTC(y,0,1))/864e5+1)/7),y};}
+let userName='';
 function repPeriod(){ const d=dayStart(now()); do{d.setDate(d.getDate()-1)}while(d.getDay()!==4); d.setDate(d.getDate()+7*repOff); const end=new Date(+d+864e5), start=new Date(+d-6*864e5); return [start,end]; }
 function repStore(ps){try{return JSON.parse(localStorage.getItem(REPKEY+ps.toDateString())||'{}')}catch{return {}}}
 function minutesIn(t,ws,we){ const sp=span(t);
@@ -421,8 +439,21 @@ function renderReport(){
   renderSyn(ws,we);
   $('rep-w').textContent=`du ${ws.toLocaleDateString('fr-FR')} au ${new Date(+we-1).toLocaleDateString('fr-FR')}`;
   $('rep-next').disabled=repOff>=0;
-  $('rep').tBodies[0].innerHTML=rows.map((r,i)=>`<tr data-k="${esc(r.k)}"><td>${i&&rows[i-1].sj===r.sj?'':esc(r.sj)}</td><td title="${esc(r.n.join(' · '))}">${esc(r.ph)}</td><td><input class="rp" data-f="av" value="${esc(st[r.k]?.av||'')}" placeholder="ex. 60 %" aria-label="Avancement ${esc(r.sj)} ${esc(r.ph)}"></td><td class="n">${esc(j(r.min))}</td><td><input class="rp" data-f="raf" value="${esc(st[r.k]?.raf||'')}" placeholder="ex. 1,5 j" aria-label="Reste à faire ${esc(r.sj)} ${esc(r.ph)}"></td></tr>`).join('');
+  $('rep').tBodies[0].innerHTML=rows.map((r,i)=>{const first=!i||rows[i-1].sj!==r.sj, span=rows.filter(x=>x.sj===r.sj).length;
+    return `<tr data-k="${esc(r.k)}">${first?`<td class="sj" rowspan="${span}">${esc(r.sj)}</td>`:''}<td title="${esc(r.n.join(' · '))}">${esc(r.ph)}</td><td><input class="rp" data-f="av" value="${esc(st[r.k]?.av||'')}" placeholder="ex. 20 %" aria-label="Avancement ${esc(r.sj)} ${esc(r.ph)}"></td><td class="n">${esc(j(r.min))}</td><td><input class="rp" data-f="raf" value="${esc(st[r.k]?.raf||'')}" placeholder="ex. 6 j" aria-label="RAF ${esc(r.sj)} ${esc(r.ph)}"></td></tr>`;}).join('');
+  // En-tête, absences, MEP
+  const wk=isoWeek(new Date(+we-1));
+  $('rpt-title').textContent=`REPORTING ${userName} S${wk.w} – ${wk.y}`.replace(/\s+/g,' ');
+  const fd=x=>new Date(x).toLocaleDateString('fr-FR',{day:'2-digit',month:'2-digit'});
+  const absRe=/\b(conge|formation|deplacement|absence|seminaire|rtt)\b/;
+  const horizon=+we+21*864e5;
+  const abs=tasks.filter(t=>(t.type==='Congé'||absRe.test(plain(t.name)))&&(start(t)||due(t))).filter(t=>{const a=start(t)??due(t), b=due(t)??a; return b>=+ws&&a<horizon;}).sort((a,b)=>(start(a)??due(a))-(start(b)??due(b)));
+  $('abs').innerHTML=abs.length?'<ul>'+abs.map(t=>{const a=start(t)??due(t), b=due(t)??a; return `<li>${esc(fd(a))}${dayStart(a)-dayStart(b)?' → '+esc(fd(b)):''} : ${esc(t.name)}</li>`;}).join('')+'</ul>':'<p class="sub" style="margin:0;text-align:center">Aucune</p>';
+  const mep=tasks.filter(t=>!isDone(t)&&/\bmep\b/.test(plain(t.name))&&due(t)&&due(t)>=+dayStart(now())).sort((a,b)=>due(a)-due(b)).slice(0,6);
+  $('mep').innerHTML=mep.length?'<ul>'+mep.map(t=>`<li>${esc(fd(due(t)))} : ${esc(t.name)} (${esc(proj(t))})</li>`).join('')+'</ul>':'<p class="sub" style="margin:0">Aucune MEP datée à venir.</p>';
+  $('abs-x').value=st.__abs||''; $('mep-x').value=st.__mep||'';
 }
+document.addEventListener('input',e=>{const x=e.target.closest('.rpx'); if(x){const [ps]=repPeriod(), st=repStore(ps); st[x.id==='abs-x'?'__abs':'__mep']=x.value; try{localStorage.setItem(REPKEY+ps.toDateString(),JSON.stringify(st))}catch{} }});
 document.addEventListener('input',e=>{const i=e.target.closest('.rp'); if(!i) return; const [ps]=repPeriod(), st=repStore(ps), k=i.closest('tr').dataset.k; (st[k]??={})[i.dataset.f]=i.value; try{localStorage.setItem(REPKEY+ps.toDateString(),JSON.stringify(st))}catch{}});
 // Synthèse à partir des tâches Résumés (lecture des notes, sans résumé automatique)
 const RES_LISTS=['1200690000017951','1200690000017944'];
@@ -436,11 +467,14 @@ function parseResume(md){ const out=[]; let cur='';
   return out; }
 function sujetOf(name){ const n=plain(name); return REP_SUJETS.find(x=>plain(x)===n)||name||'Général'; }
 // Rendu très simple du markdown de la synthèse rédigée (titres, puces, gras)
-function mdLite(md){ let h='', inUl=false; const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
-  String(md).split(/\r?\n/).forEach(l=>{ const t=l.trim(); const li=t.match(/^[*\-•]\s+(.*)$/);
-    if(li){ if(!inUl){h+='<ul>';inUl=true;} h+='<li>'+inl(li[1])+'</li>'; return; }
-    if(inUl){h+='</ul>';inUl=false;} if(!t) return; const hd=t.match(/^#+\s*(.*)$/); h+=hd?'<h3>'+inl(hd[1])+'</h3>':'<p>'+inl(t)+'</p>'; });
-  return h+(inUl?'</ul>':''); }
+function mdLite(md){ let h='', depth=0; const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  const close=n=>{while(depth>n){h+='</li></ul>';depth--;}};
+  String(md).split(/\r?\n/).forEach(l=>{ if(!l.trim()) return; const m=l.match(/^(\s*)[*\-•]\s+(.*)$/);
+    if(m){ const lv=Math.min(3,Math.floor(m[1].replace(/\t/g,'  ').length/2)+1);
+      if(lv>depth){ while(depth<lv){h+='<ul><li>';depth++;} } else { close(lv); h+='</li><li>'; }
+      h+=inl(m[2]); return; }
+    close(0); const hd=l.trim().match(/^#+\s*(.*)$/); h+=hd?'<p><b>'+inl(hd[1])+'</b></p>':'<p>'+inl(l.trim())+'</p>'; });
+  close(0); return h; }
 function renderSyn(ws,we){
   const sy=synths.filter(t=>{const d=due(t)??+t.date_closed; return d>=ws&&d<we&&t.desc;}).sort((a,b)=>(due(b)||0)-(due(a)||0))[0];
   if(sy){ const url=/^https:\/\//.test(sy.url||'')?sy.url:'#'; $('syn').innerHTML=mdLite(sy.desc)+`<p class="sub">Synthèse rédigée par Claude · <a href="${esc(url)}" target="_blank" rel="noopener">ouvrir dans ClickUp</a></p>`; window.__synTxt=sy.desc; return; }
@@ -453,8 +487,8 @@ function renderSyn(ws,we){
     else if(/\balertes?\b|\bbloquant|\bbloqu[ée]/i.test(txt)) k='alertes';
     else if(/\brisques?\b/i.test(txt)) k='risques';
     (S[k][sujetOf(pj)]??=[]).push(x.replace(/\*\*/g,'')); }));
-  const sec=(title,o,empty)=>{const ks=Object.keys(o); return `<h3>${title}</h3>`+(ks.length?'<ul>'+ks.map(p=>`<li><b>${esc(p)}</b> : ${o[p].map(esc).join(' ; ')}</li>`).join('')+'</ul>':`<p class="sub">${empty}</p>`);};
-  $('syn').innerHTML=notes.length?sec('Faits marquants de la semaine',S.faits,'Rien de noté.')+sec('Risques',S.risques,'Aucun risque noté.')+sec('Alertes',S.alertes,'Aucune alerte notée.')
+  const sec=(title,o)=>{const ks=Object.keys(o); return `<li>${title}`+(ks.length?'<ul>'+ks.map(p=>o[p].length===1?`<li><b>${esc(p)}</b> : ${esc(o[p][0])}</li>`:`<li><b>${esc(p)}</b> :<ul>${o[p].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></li>`).join('')+'</ul>':'')+'</li>';};
+  $('syn').innerHTML=notes.length?'<ul>'+sec('Faits marquants de la semaine',S.faits)+(Object.keys(S.risques).length?sec('Risques',S.risques):'')+(Object.keys(S.alertes).length?sec('Alertes',S.alertes):'')+'</ul>'
     :'<p class="sub">Aucune note dans les tâches Résumés sur cette période.</p>';
   window.__syn=S;
 }
@@ -560,6 +594,7 @@ async function load(){
     while(!last&&page<20){ const q=new URLSearchParams({page,include_closed:'true',subtasks:'true',include_markdown_description:'true'}); Object.keys(FOLDERS).forEach(f=>q.append('project_ids[]',f));
       // project_ids = dossiers dans l'API v2 (le paramètre folder_ids n'existe pas sur cet endpoint)
       const j=await api(`/team/${TEAM}/task?${q}`); all=all.concat(j.tasks||[]); last=j.last_page===true||(j.tasks||[]).length<100; page++; }
+    if(!userName){ try{ const u=await api('/user'); userName=u.user?.username||''; }catch{} }
     const allN=all.map(norm).filter(t=>FOLDERS[folderOf(t)]); const isSyn=t=>/^synth[eè]se hebdo/i.test(t.name); synths=allN.filter(isSyn); tasks=allN.filter(t=>!isSyn(t)); loadedAt=new Date(); showLogin(false); say('');
     $('fresh').textContent='Données ClickUp de '+hm(loadedAt); render();
   }catch(e){ if(e.status===401){store.set('');token='';showLogin(true);$('l-err').textContent=explain(e);} else say(explain(e)); $('fresh').textContent='Échec du chargement'; }
@@ -619,11 +654,15 @@ $('login').addEventListener('submit',e=>{e.preventDefault(); const v=$('l-tok').
 $('logout').addEventListener('click',()=>{store.set('');token='';tasks=[];render();showLogin(true);});
 $('refresh').addEventListener('click',load);
 $('copy').addEventListener('click',async()=>{
-  const rows=[...$('rep').rows].map(r=>[...r.cells].map(c=>c.querySelector('input')?c.querySelector('input').value:c.textContent.trim()));
-  const tsv=rows.map(r=>r.join('\t')).join('\n');
-  const html='<table border="1" cellspacing="0" cellpadding="4" style="border-collapse:collapse;font-family:Arial;font-size:11pt">'+rows.map((r,i)=>'<tr>'+r.map(c=>i?`<td>${esc(c)}</td>`:`<th style="background:#e8eadf">${esc(c)}</th>`).join('')+'</tr>').join('')+'</table>';
-  try{ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([tsv],{type:'text/plain'})})]); $('copied').textContent='Copié : colle-le dans ton mail, Word ou Excel.'; }
-  catch{ try{ await navigator.clipboard.writeText(tsv); $('copied').textContent='Copié en texte (colle-le dans Excel).'; }catch{ $('copied').textContent='Copie impossible dans ce navigateur.'; } }
+  const c=$('rpt').cloneNode(true);
+  c.querySelectorAll('input').forEach(i=>{ if(i.classList.contains('rpx')){ if(i.value.trim()){const p=document.createElement('p'); p.textContent=i.value; i.replaceWith(p);} else i.remove(); } else i.replaceWith(document.createTextNode(i.value)); });
+  c.querySelectorAll('button,.nextbar,p.sub,span[hidden]').forEach(x=>x.remove());
+  c.querySelectorAll('table').forEach(t=>{t.setAttribute('border','1');t.setAttribute('cellpadding','4');t.style.borderCollapse='collapse';});
+  c.querySelectorAll('th').forEach(x=>x.style.cssText='background:#5e7d5a;color:#fff;text-align:left');
+  c.querySelectorAll('.pill').forEach(x=>x.style.cssText='background:#5e7d5a;color:#fff;text-align:center;padding:4px');
+  const html='<div style="font-family:Arial;font-size:11pt">'+c.innerHTML+'</div>', txt=c.innerText||c.textContent;
+  try{ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([html],{type:'text/html'}),'text/plain':new Blob([txt],{type:'text/plain'})})]); $('copied').textContent='Copié : colle-le dans ton mail, Word ou PowerPoint.'; }
+  catch{ try{ await navigator.clipboard.writeText(txt); $('copied').textContent='Copié en texte.'; }catch{ $('copied').textContent='Copie impossible dans ce navigateur.'; } }
 });
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&token&&loadedAt&&Date.now()-loadedAt>12e4) load(); });
 timer=setInterval(()=>{ if(!document.hidden&&token) load(); },3e5);
