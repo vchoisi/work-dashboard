@@ -174,7 +174,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 17h15</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 17h25</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -227,7 +227,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
       <div class="scroll"><table class="rep" id="rep"><thead><tr><th>Sujet</th><th>Phase</th><th>Avancement</th><th>Temps passé</th><th>Reste à faire</th></tr></thead><tbody></tbody></table></div>
       <p><button class="btn" id="copy" type="button">Copier le tableau</button> <span id="copied" class="sub" style="display:inline"></span></p></div>
     <div class="panel syn" style="margin-top:24px"><h2>Synthèse</h2>
-      <p class="sub">Reprise des notes des tâches Résumés de la période. Une ligne qui commence par « Risque : » ou « Alerte : » (ou qui contient risque, alerte, bloquant) va dans la rubrique correspondante.</p>
+      <p class="sub">Chaque jeudi soir, Claude rédige la synthèse et l'enregistre dans ClickUp : elle s'affiche ici. Sans elle, reprise des notes des tâches Résumés de la période. Une ligne qui commence par « Risque : » ou « Alerte : » (ou qui contient risque, alerte, bloquant) va dans la rubrique correspondante.</p>
       <div id="syn"></div>
       <p><button class="btn" id="syn-copy" type="button">Copier la synthèse</button> <span id="syn-copied" class="sub" style="display:inline"></span></p></div></div>
   </section>
@@ -249,7 +249,7 @@ const PR_ORD={urgent:0,high:1,normal:2,low:3}, PR_FR={urgent:'Urgente',high:'Hau
 const NEXT={'à faire':'en cours','en cours':'achevé','achevé':'à faire'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let tasks=[], loadedAt=null, timer=null;
+let synths=[], tasks=[], loadedAt=null, timer=null;
 const store={get(){try{return localStorage.getItem(KEY)||''}catch{return ''}},set(v){try{v?localStorage.setItem(KEY,v):localStorage.removeItem(KEY)}catch{}}};
 let token=store.get();
 
@@ -435,7 +435,16 @@ function parseResume(md){ const out=[]; let cur='';
     out.push([cur,line.replace(/^#+\s*/,'')]); });
   return out; }
 function sujetOf(name){ const n=plain(name); return REP_SUJETS.find(x=>plain(x)===n)||name||'Général'; }
+// Rendu très simple du markdown de la synthèse rédigée (titres, puces, gras)
+function mdLite(md){ let h='', inUl=false; const inl=x=>esc(x).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  String(md).split(/\r?\n/).forEach(l=>{ const t=l.trim(); const li=t.match(/^[*\-•]\s+(.*)$/);
+    if(li){ if(!inUl){h+='<ul>';inUl=true;} h+='<li>'+inl(li[1])+'</li>'; return; }
+    if(inUl){h+='</ul>';inUl=false;} if(!t) return; const hd=t.match(/^#+\s*(.*)$/); h+=hd?'<h3>'+inl(hd[1])+'</h3>':'<p>'+inl(t)+'</p>'; });
+  return h+(inUl?'</ul>':''); }
 function renderSyn(ws,we){
+  const sy=synths.filter(t=>{const d=due(t)??+t.date_closed; return d>=ws&&d<we&&t.desc;}).sort((a,b)=>(due(b)||0)-(due(a)||0))[0];
+  if(sy){ const url=/^https:\/\//.test(sy.url||'')?sy.url:'#'; $('syn').innerHTML=mdLite(sy.desc)+`<p class="sub">Synthèse rédigée par Claude · <a href="${esc(url)}" target="_blank" rel="noopener">ouvrir dans ClickUp</a></p>`; window.__synTxt=sy.desc; return; }
+  window.__synTxt='';
   const notes=tasks.filter(t=>RES_LISTS.includes(t.list?.id)&&t.desc).filter(t=>{const d=due(t)??+t.date_closed; return d>=ws&&d<we;});
   const S={faits:{},risques:{},alertes:{}};
   notes.forEach(t=>parseResume(t.desc).forEach(([pj,txt])=>{ let k='faits', x=txt;
@@ -449,7 +458,8 @@ function renderSyn(ws,we){
     :'<p class="sub">Aucune note dans les tâches Résumés sur cette période.</p>';
   window.__syn=S;
 }
-$('syn-copy').addEventListener('click',async()=>{ const S=window.__syn||{faits:{},risques:{},alertes:{}};
+$('syn-copy').addEventListener('click',async()=>{ if(window.__synTxt){ try{ await navigator.clipboard.write([new ClipboardItem({'text/html':new Blob([$('syn').innerHTML.replace(/<p class="sub">Synthèse rédigée.*$/,'')],{type:'text/html'}),'text/plain':new Blob([window.__synTxt],{type:'text/plain'})})]); $('syn-copied').textContent='Copié.'; }catch{ try{await navigator.clipboard.writeText(window.__synTxt); $('syn-copied').textContent='Copié en texte.';}catch{$('syn-copied').textContent='Copie impossible.';} } return; }
+  const S=window.__syn||{faits:{},risques:{},alertes:{}};
   const parts=[['Faits marquants de la semaine',S.faits],['Risques',S.risques],['Alertes',S.alertes]].filter(([,o],i)=>i===0||Object.keys(o).length);
   const txt=parts.map(([h,o])=>h+'\n'+Object.keys(o).map(p=>`• ${p} : ${o[p].join(' ; ')}`).join('\n')).join('\n\n');
   const html=parts.map(([h,o])=>`<p><b>${esc(h)}</b></p><ul>`+Object.keys(o).map(p=>`<li><b>${esc(p)}</b> : ${o[p].map(esc).join(' ; ')}</li>`).join('')+'</ul>').join('');
@@ -550,7 +560,7 @@ async function load(){
     while(!last&&page<20){ const q=new URLSearchParams({page,include_closed:'true',subtasks:'true',include_markdown_description:'true'}); Object.keys(FOLDERS).forEach(f=>q.append('project_ids[]',f));
       // project_ids = dossiers dans l'API v2 (le paramètre folder_ids n'existe pas sur cet endpoint)
       const j=await api(`/team/${TEAM}/task?${q}`); all=all.concat(j.tasks||[]); last=j.last_page===true||(j.tasks||[]).length<100; page++; }
-    tasks=all.map(norm).filter(t=>FOLDERS[folderOf(t)]); loadedAt=new Date(); showLogin(false); say('');
+    const allN=all.map(norm).filter(t=>FOLDERS[folderOf(t)]); const isSyn=t=>/^synth[eè]se hebdo/i.test(t.name); synths=allN.filter(isSyn); tasks=allN.filter(t=>!isSyn(t)); loadedAt=new Date(); showLogin(false); say('');
     $('fresh').textContent='Données ClickUp de '+hm(loadedAt); render();
   }catch(e){ if(e.status===401){store.set('');token='';showLogin(true);$('l-err').textContent=explain(e);} else say(explain(e)); $('fresh').textContent='Échec du chargement'; }
 }
