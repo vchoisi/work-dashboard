@@ -172,7 +172,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h35</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 16h45</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -294,10 +294,19 @@ const ICON={'à faire':'','en cours':'<svg viewBox="0 0 16 16"><circle cx="8" cy
 const STOP=new Set('les des une pour avec sur dans par aux que qui pas the and est son ses mes mon nos'.split(' '));
 const toks=n=>[...new Set(String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w)).map(w=>w.replace(/s$/,'')))];
 // Règles données par Vanessa, prioritaires sur l'apprentissage
-const RULES=[[/\bjiras?\b/i,'Conception','jira'],[/\bdev\b/i,'Suivi dev',null],[/\b(mep|mise en prod)\b/i,'Suivi prod',null],[/\b(testeurs?|recette)\b/i,'Suivi recette',null],[/\b(slacks?)\b/i,null,'slack'],[/\b(mails?|emails?)\b/i,null,'mails'],[/\b(organisation|résumé)\b/i,null,'organisation'],[/\b(point|daily|coproj|kick ?off|échange|réunion|comité|copil)\b/i,null,'reunion']];
+const RULES=[
+ [/\bjiras?\b/,'Conception','jira'],[/\bparametrage\b/,'Conception','jira'],
+ [/\b(testeurs?|recette|daily test)\b/,'Suivi recette',null],
+ [/\b(mep|mise en prod|prod|passation|run)\b/,'Suivi prod',null],
+ [/\b(po|concepteurs?|metier|roadmap)\b/,'Evaluation',null],
+ [/\b(organisation|resume|reportings?|semaine prochaine|prochaine journee)\b/,'Conception','organisation'],
+ [/\bdev\b/,'Suivi dev',null],
+ [/\bslacks?\b/,'Conception','slack'],[/\b(mails?|emails?|repondre)\b/,null,'mails'],
+ [/\b(point|daily|coproj|kick ?off|echange|reunion|comite|copil)\b/,null,'reunion']];
+const plain=n=>String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
 function suggest(name,listId,skipId){
   const tk=toks(name), out={type:null,tag:null,typeFrom:'',tagFrom:''};
-  for(const [re,ty,tg] of RULES){ if(re.test(name)){ if(ty&&!out.type){out.type=ty;out.typeFrom='règle';} if(tg&&!out.tag){out.tag=tg;out.tagFrom='règle';} } }
+  const pn=plain(name); for(const [re,ty,tg] of RULES){ if(re.test(pn)){ if(ty&&!out.type){out.type=ty;out.typeFrom='règle';} if(tg&&!out.tag){out.tag=tg;out.tagFrom='règle';} } }
   if(out.type&&out.tag) return out;
   const sc={type:{},tag:{}}, best={type:{},tag:{}};
   for(const t of tasks){ if(t.id===skipId) continue; const tt=toks(t.name); const common=tk.filter(w=>tt.includes(w)).length; if(!common) continue;
