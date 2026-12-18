@@ -111,6 +111,7 @@ table.rep td.sj{font-weight:600;background:color-mix(in srgb,var(--co2) 8%,trans
 table.rep{width:100%;border-collapse:collapse;font-size:14px}table.rep th,table.rep td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
 table.rep th{font-weight:600;color:var(--mut);font-size:13px}table.rep td.n{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 table.rep input{min-height:34px;font-size:14px;padding:0 8px}
+table.rep tfoot td{color:var(--mut);font-size:13px;padding:4px 8px}table.rep tfoot tr.tot td{color:var(--ink);font-weight:700;font-size:14px;border-top:2px solid color-mix(in srgb,var(--co2) 60%,transparent);border-bottom:0;padding:8px}
 .addtog{margin-left:auto}
 .shell{display:grid;grid-template-columns:340px minmax(0,1fr);gap:28px;align-items:start}
 .side{background:var(--zone);border:1px solid var(--line);border-radius:16px;padding:18px;display:grid;gap:14px}
@@ -186,7 +187,7 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 11/12 17h45</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 18/12 14h15</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -239,11 +240,11 @@ table.rep input{min-height:34px;font-size:14px;padding:0 8px}
       <div class="nextbar" style="margin:0 0 14px"><button class="btn ghost" id="rep-prev" type="button">← Semaine précédente</button><button class="btn ghost" id="rep-next" type="button">Semaine suivante →</button><span class="sub" style="display:inline" id="rep-w"></span><button class="btn" id="copy" type="button" style="margin-left:auto">Copier le reporting</button><span id="copied" class="sub" style="display:inline"></span></div>
       <div class="rpt-b">
         <div><h3 class="pill">Backlog</h3>
-          <div class="scroll"><table class="rep" id="rep"><thead><tr><th>Sujet</th><th>Phase</th><th>Avancement</th><th>Temps passé</th><th>RAF</th></tr></thead><tbody></tbody></table></div></div>
+          <div class="scroll"><table class="rep" id="rep"><thead><tr><th>Sujet</th><th>Phase</th><th>Avancement</th><th>Temps passé</th><th>RAF</th></tr></thead><tbody></tbody><tfoot></tfoot></table></div></div>
         <div><h3 class="pill">Actualités</h3><div id="syn" class="syn"></div>
           <h3 class="pill">Prochaines MEP</h3><div id="mep" class="syn"></div><input class="rpx" id="mep-x" placeholder="Ajouter (ex. 18/12 : MEP CRM)"></div>
       </div>
-      <p class="sub" style="margin-top:14px">Période du vendredi au jeudi. Temps passé calculé à partir des créneaux (1 j = 8h, par tranche de 0,25 j) ; les phases déjà atteintes s'affichent même à 0 j. Absences : tâches de type Congé ou dont le titre contient congé, formation, déplacement, absence. Prochaines MEP : tâches à venir dont le titre contient MEP. Actualités : synthèse rédigée par Claude le jeudi soir, sinon reprise des notes Résumés. Les champs saisis restent enregistrés dans ce navigateur.</p>
+      <p class="sub" style="margin-top:14px">Période du vendredi au jeudi. Temps passé calculé à partir des créneaux (1 j = 8h, par tranche de 0,25 j) ; sous le tableau, le total par projet et le total général additionnent les jours affichés, avec à droite les heures réellement planifiées ; les phases déjà atteintes s'affichent même à 0 j. Absences : tâches de type Congé ou dont le titre contient congé, formation, déplacement, absence. Prochaines MEP : tâches à venir dont le titre contient MEP. Actualités : synthèse rédigée par Claude le jeudi soir, sinon reprise des notes Résumés. Les champs saisis restent enregistrés dans ce navigateur.</p>
       <button class="btn ghost" id="syn-copy" type="button" hidden></button><span id="syn-copied" hidden></span>
     </div>
   </section>
@@ -427,7 +428,8 @@ function minutesIn(t,ws,we){ const sp=span(t);
   return !due(t)&&isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we?(+t.time_estimate||0)/6e4:0; }
 function renderReport(){
   const [ws,we]=repPeriod(), st=repStore(ws), rows=[];
-  const j=m=>(m>0?Math.max(.25,Math.round(m/480/.25)*.25):0).toLocaleString('fr-FR',{minimumFractionDigits:m>0?2:0})+' j';
+  const jv=m=>m>0?Math.max(.25,Math.round(m/480/.25)*.25):0, jf=v=>v.toLocaleString('fr-FR',{minimumFractionDigits:v>0?2:0})+' j', j=m=>jf(jv(m));
+  const hf=m=>{const h=Math.floor(m/60), mn=Math.round(m%60); return mn?`${h}h${String(mn).padStart(2,'0')}`:`${h}h`;};
   REP_SUJETS.forEach(sj=>{ const all=tasks.filter(t=>proj(t)===sj);
     const reached=Math.max(-1,...all.map(t=>PHASES.indexOf(t.type)));
     const per=PHASES.map(ph=>{const ts=all.filter(t=>t.type===ph); return {ph,min:ts.reduce((n,t)=>n+minutesIn(t,ws,we),0),n:ts.filter(t=>minutesIn(t,ws,we)).map(t=>t.name)};});
@@ -441,6 +443,10 @@ function renderReport(){
   $('rep-next').disabled=repOff>=0;
   $('rep').tBodies[0].innerHTML=rows.map((r,i)=>{const first=!i||rows[i-1].sj!==r.sj, span=rows.filter(x=>x.sj===r.sj).length;
     return `<tr data-k="${esc(r.k)}">${first?`<td class="sj" rowspan="${span}">${esc(r.sj)}</td>`:''}<td title="${esc(r.n.join(' · '))}">${esc(r.ph)}</td><td><input class="rp" data-f="av" value="${esc(st[r.k]?.av||'')}" placeholder="ex. 20 %" aria-label="Avancement ${esc(r.sj)} ${esc(r.ph)}"></td><td class="n">${esc(j(r.min))}</td><td><input class="rp" data-f="raf" value="${esc(st[r.k]?.raf||'')}" placeholder="ex. 6 j" aria-label="RAF ${esc(r.sj)} ${esc(r.ph)}"></td></tr>`;}).join('');
+  // Total du temps passé (somme des jours affichés, et heures réelles)
+  const tot=rows.reduce((n,r)=>n+jv(r.min),0), totm=rows.reduce((n,r)=>n+r.min,0);
+  const bySj=REP_SUJETS.map(sj=>{const rs=rows.filter(r=>r.sj===sj); return {sj,d:rs.reduce((n,r)=>n+jv(r.min),0),m:rs.reduce((n,r)=>n+r.min,0)};});
+  $('rep').tFoot.innerHTML=bySj.map(b=>`<tr class="sub-t"><td colspan="3">Total ${esc(b.sj)}</td><td class="n">${esc(jf(b.d))}</td><td class="n sub">${esc(hf(b.m))}</td></tr>`).join('')+`<tr class="tot"><td colspan="3">Total temps passé</td><td class="n">${esc(jf(tot))}</td><td class="n">${esc(hf(totm))}</td></tr>`;
   // En-tête, absences, MEP
   const wk=isoWeek(new Date(+we-1));
   $('rpt-title').textContent=`REPORTING ${userName} S${wk.w} – ${wk.y}`.replace(/\s+/g,' ');
