@@ -187,7 +187,7 @@ table.rep tfoot td{color:var(--mut);font-size:13px;padding:4px 8px}table.rep tfo
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 18/12 14h15</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 29/12 09h00</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -195,7 +195,7 @@ table.rep tfoot td{color:var(--mut);font-size:13px;padding:4px 8px}table.rep tfo
     <label>Statut<select id="f-st"><option selected>à faire</option><option>en cours</option><option>achevé</option></select></label>
     <label>Priorité<select id="f-pr"><option value="">Aucune</option><option value="urgent">Urgente</option><option value="high">Haute</option><option value="normal" selected>Normale</option><option value="low">Basse</option></select></label>
     <label>Échéance<input id="f-due" type="date"></label>
-    <label>Heure (facultatif)<input id="f-time" type="time"></label>
+    <label>Heure de début (facultatif)<input id="f-time" type="time"></label>
     <label>Durée<select id="f-dur"><option value="">—</option><option value="15">15 min</option><option value="30" selected>30 min</option><option value="45">45 min</option><option value="60">1h</option><option value="90">1h30</option><option value="120">2h</option><option value="180">3h</option><option value="240">4h</option><option value="480">1 jour</option></select></label>
     <label>Type reporting<select id="f-type"></select></label>
     <label>Étiquette<select id="f-tag"><option value="">—</option><option>jira</option><option>reunion</option><option>organisation</option><option>slack</option><option>mails</option><option>tache</option></select></label>
@@ -644,7 +644,10 @@ $('f-name').addEventListener('input',()=>{clearTimeout(sugT); sugT=setTimeout(pr
 $('add').addEventListener('submit',async e=>{e.preventDefault();
   const name=$('f-name').value.trim(); if(!name) return; const list_id=$('f-list').value;
   const body={name}; const pr=$('f-pr').value; if(pr) body.priority=PR_NUM[pr];
-  if($('f-due').value){ const tm=$('f-time').value; body.due_date=new Date($('f-due').value+'T'+(tm||'00:00')).getTime(); body.due_date_time=!!tm; }
+  if($('f-due').value){ const tm=$('f-time').value, d0=new Date($('f-due').value+'T'+(tm||'00:00')).getTime();
+    // Avec une heure : c'est l'heure de début, l'échéance = début + durée (30 min par défaut)
+    if(tm){ body.start_date=d0; body.start_date_time=true; body.due_date=d0+(+$('f-dur').value||30)*6e4; body.due_date_time=true; }
+    else { body.due_date=d0; body.due_date_time=false; } }
   const ty=$('f-type').value, f=TYPE_FIELD[LIST_FOLDER[list_id]]; if(ty&&f) body.custom_fields=[{id:f.id,value:f.opts[TYPE_NAMES.indexOf(ty)]}];
   if($('f-tag').value) body.tags=[$('f-tag').value];
   body.status=$('f-st').value;
