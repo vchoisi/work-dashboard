@@ -49,6 +49,10 @@ main{max-width:1440px;margin:auto;padding:24px max(3vw,16px) 48px}
 .st:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,nav a:focus-visible{outline:3px solid var(--co2);outline-offset:2px}
 .st[data-s="en cours"]{border-color:var(--co2);background:color-mix(in srgb,var(--co2) 18%,transparent)}
 .st[data-s="achevé"]{border-color:var(--ok);background:var(--ok);color:#fff}
+.st[data-s="suspendu"]{border-color:#a18072;color:#a18072;border-style:dashed}
+.row.susp{opacity:.8}.row.susp .nm{font-style:italic;color:var(--mut)}
+.susp-b{font-size:12px;font-weight:600;border-radius:4px;padding:0 6px;color:#8a6a5c;background:#a1807224}
+.cal .ev.susp{border-left-style:dashed;background-image:repeating-linear-gradient(135deg,transparent 0 6px,#a1807226 6px 9px)!important;opacity:.75}.cal .ev.susp a{font-style:italic}
 .st svg{width:16px;height:16px}
 .pr{font-size:12px;font-weight:600;border-radius:4px;padding:0 6px}
 .pr.urgent,.pr.high{color:var(--hot);background:color-mix(in srgb,var(--hot) 12%,transparent)}
@@ -187,12 +191,12 @@ table.rep tfoot td{color:var(--mut);font-size:13px;padding:4px 8px}table.rep tfo
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 29/12 09h15</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 29/12 10h00</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
     <label>Projet<select id="f-list"></select></label>
-    <label>Statut<select id="f-st"><option selected>à faire</option><option>en cours</option><option>achevé</option></select></label>
+    <label>Statut<select id="f-st"><option selected>à faire</option><option>en cours</option><option>suspendu</option><option>achevé</option></select></label>
     <label>Priorité<select id="f-pr"><option value="">Aucune</option><option value="urgent">Urgente</option><option value="high">Haute</option><option value="normal" selected>Normale</option><option value="low">Basse</option></select></label>
     <label>Échéance<input id="f-due" type="date"></label>
     <label>Heure de début (facultatif)<input id="f-time" type="time"></label>
@@ -223,6 +227,7 @@ table.rep tfoot td{color:var(--mut);font-size:13px;padding:4px 8px}table.rep tfo
   <section data-view="alertes" hidden>
     <div class="grid3">
       <div class="panel"><h2>En retard</h2><div id="al-late"></div></div>
+      <div class="panel"><h2>Suspendues <small id="al-su-n"></small></h2><div id="al-susp"></div></div>
       <div class="panel"><h2>Sans type reporting <small id="al-nt-n"></small></h2><div id="al-notype"></div></div>
       <div class="panel"><h2>Sans étiquette <small id="al-ng-n"></small></h2><div id="al-notag"></div></div>
     </div>
@@ -263,7 +268,7 @@ const TYPE_FIELD={
 const LISTS=[['901524651932','Padawan','2026'],['901524228226','R2D2','2026'],['901524229256','Transverse','2026'],['901524320944','Autres projets BL','2026'],['1200690000017951','Résumés','2026'],['1200690000017946','Padawan','2027'],['1200690000017945','R2D2','2027'],['1200690000017926','Transverse','2027'],['901524227986','NMDP','2027'],['1200690000007140','Code promo','2027'],['1200690000007141','Reco ACPR','2027'],['1200690000017944','Résumés','2027']];
 const LIST_FOLDER=Object.fromEntries(LISTS.map(l=>[l[0],l[2]==='2026'?'901516620957':'1200690000012573']));
 const PR_ORD={urgent:0,high:1,normal:2,low:3}, PR_FR={urgent:'Urgente',high:'Haute',normal:'Normale',low:'Basse'}, PR_NUM={urgent:1,high:2,normal:3,low:4};
-const NEXT={'à faire':'en cours','en cours':'achevé','achevé':'à faire'};
+const NEXT={'à faire':'en cours','en cours':'achevé','achevé':'à faire','suspendu':'en cours'};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
 let synths=[], tasks=[], loadedAt=null, timer=null;
@@ -288,6 +293,8 @@ const weekStart=()=>{const d=dayStart(now());d.setDate(d.getDate()-((d.getDay()+
 const hm=ms=>new Date(ms).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'});
 const dfr=ms=>new Date(ms).toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'});
 const isDone=t=>t.status==='achevé';
+// Statuts ajoutés : « suspendu » (affiché à part, hors retards et compteurs) et « annule » (masqué partout)
+const isSusp=t=>plain(t.status).startsWith('suspend'), isCancel=t=>plain(t.status).startsWith('annul');
 const due=t=>t.due_date?+t.due_date:null;
 // Début : date de début ClickUp, sinon échéance moins la durée estimée
 // Règle (comme ClickUp) : sans date de début, la tâche se termine à l'échéance et commence durée estimée avant (30 min par défaut)
@@ -313,7 +320,7 @@ $('f-list').innerHTML=['2026','2027'].map(y=>`<optgroup label="Projets ${y}">`+L
 $('f-list').value=(now().getFullYear()>=2027)?'1200690000017946':'901524651932';
 $('f-type').innerHTML='<option value="">—</option>'+TYPE_NAMES.map(n=>`<option>${esc(n)}</option>`).join('');
 
-const ICON={'à faire':'','en cours':'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/></svg>','achevé':'<svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'};
+const ICON={'suspendu':'<svg viewBox="0 0 16 16"><path d="M5.5 4v8M10.5 4v8" stroke="currentColor" stroke-width="2.4"/></svg>','à faire':'','en cours':'<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4" fill="currentColor"/></svg>','achevé':'<svg viewBox="0 0 16 16"><path d="M3 8.5l3 3 7-7" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>'};
 // Suggestions : apprises à chaque chargement à partir des tâches déjà classées dans ClickUp (rien n'est stocké ailleurs)
 const STOP=new Set('les des une pour avec sur dans par aux que qui pas the and est son ses mes mon nos'.split(' '));
 const toks=n=>[...new Set(String(n||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z0-9]+/).filter(w=>w.length>=3&&!STOP.has(w)).map(w=>w.replace(/s$/,'')))];
@@ -344,9 +351,10 @@ function suggest(name,listId,skipId){
   return out;
 }
 function row(t,{time=false}={}){
-  const d=due(t), late=d&&!isDone(t)&&d<(time?now():dayStart(now()));
+  const d=due(t), late=d&&!isDone(t)&&!isSusp(t)&&d<(time?now():dayStart(now()));
   const url=/^https:\/\//.test(t.url||'')?t.url:'#';
   const bits=[];
+  if(isSusp(t)) bits.push('<span class="susp-b">Suspendue</span>');
   if(!time&&d) bits.push(`<span class="${late?'late':''}">${late?'En retard · ':''}${esc(dfr(d))}${allDay(t)?'':' '+esc(hm(d))}</span>`);
   if(t.priority) bits.push(`<span class="pr ${esc(t.priority)}">${esc(PR_FR[t.priority]||t.priority)}</span>`);
   bits.push(`<span>${esc(proj(t))}</span>`);
@@ -357,27 +365,27 @@ function row(t,{time=false}={}){
   const freeTags=TAGS.filter(g=>!t.tags.includes(g)); if(freeTags.length) bits.push(`<select class="tagsel" aria-label="Ajouter une étiquette"><option value="">+ étiquette</option>${freeTags.map(g=>`<option>${esc(g)}</option>`).join('')}</select>`);
   bits.push(`<select class="tysel${t.type?'':' none'}" aria-label="Type reporting de ${esc(t.name)}"><option value="">${t.type?'Retirer le type':'+ Type reporting'}</option>${TYPE_NAMES.map(n=>`<option${n===t.type?' selected':''}>${esc(n)}</option>`).join('')}</select>`);
   const past=time&&d&&d<now();
-  return `<div class="row ${time?'':'noT'} ${isDone(t)?'done':''} ${past?'past':''}" data-id="${esc(t.id)}">`+
+  return `<div class="row ${time?'':'noT'} ${isDone(t)?'done':''} ${isSusp(t)?'susp':''} ${past?'past':''}" data-id="${esc(t.id)}">`+
    (time?`<span class="t">${esc(hm(when(t)))}${start(t)&&d&&d>start(t)?`<small>→ ${esc(hm(d))}${t.start_date?'':' ≈'}</small>`:''}</span>`:'')+
    `<button class="st" type="button" data-s="${esc(t.status)}" aria-label="Statut : ${esc(t.status)}. Passer à ${esc(NEXT[t.status]||'à faire')}" title="${esc(t.status)} → ${esc(NEXT[t.status]||'à faire')}">${ICON[t.status]||''}</button>`+
    `<div><div class="nm"><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div><div class="sub">${bits.join('')}</div></div></div>`;
 }
 const list=(el,arr,opt,emptyTxt)=>{$(el).innerHTML=arr.length?arr.map(t=>row(t,opt)).join(''):`<div class="empty">${esc(emptyTxt)}</div>`};
-const byPr=(a,b)=>(PR_ORD[a.priority]??4)-(PR_ORD[b.priority]??4)||(due(a)??9e15)-(due(b)??9e15);
+const byPr=(a,b)=>(isSusp(a)?1:0)-(isSusp(b)?1:0)||(PR_ORD[a.priority]??4)-(PR_ORD[b.priority]??4)||(due(a)??9e15)-(due(b)??9e15);
 
 let kOpen='';
 function render(){
   const t0=dayStart(now()), t1=new Date(+t0+864e5), open=tasks.filter(t=>!isDone(t));
   const F26='901516620957', in26=t=>folderOf(t)===F26, hp=t=>t.priority==='urgent'||t.priority==='high';
   // « Ma journée » ne montre que Projets 2026 ; 2027 reste dans le backlog, les alertes et la semaine
-  const cur=tasks.filter(in26), openCur=cur.filter(t=>!isDone(t));
+  const cur=tasks.filter(in26), openCur=cur.filter(t=>!isDone(t)), actCur=openCur.filter(t=>!isSusp(t)), susp=open.filter(isSusp);
   const agenda=cur.filter(t=>when(t)&&when(t)>=t0&&when(t)<t1).sort((a,b)=>when(a)-when(b));
-  const late=open.filter(t=>due(t)&&due(t)<t0).sort((a,b)=>due(a)-due(b)), lateCur=late.filter(in26);
+  const late=open.filter(t=>!isSusp(t)&&due(t)&&due(t)<t0).sort((a,b)=>due(a)-due(b)), lateCur=late.filter(in26);
   // Actions prioritaires : urgente ou haute, prévues aujourd'hui ou en retard
-  const prioToday=openCur.filter(t=>hp(t)&&due(t)&&due(t)<t1).sort(byPr);
+  const prioToday=actCur.filter(t=>hp(t)&&due(t)&&due(t)<t1).sort(byPr);
   const timed=agenda.filter(t=>!allDay(t)), leftSlots=timed.filter(t=>!isDone(t)&&(span(t)?.[1]??0)>=+now());
-  const meetLeft=agenda.filter(t=>t.tags.includes('reunion')&&!isDone(t)&&(allDay(t)||(span(t)?.[1]??0)>=+now()));
-  const K=[['slots',meetLeft,'réunions restantes'],['prio',prioToday,'actions prioritaires'],['late',lateCur,'en retard',lateCur.length?'hot':''],['open',openCur.sort(byPr),'tâches ouvertes']];
+  const meetLeft=agenda.filter(t=>t.tags.includes('reunion')&&!isDone(t)&&!isSusp(t)&&(allDay(t)||(span(t)?.[1]??0)>=+now()));
+  const K=[['slots',meetLeft,'réunions restantes'],['prio',prioToday,'actions prioritaires'],['late',lateCur,'en retard',lateCur.length?'hot':''],['open',actCur.sort(byPr),'tâches ouvertes']];
   $('kpis').innerHTML=K.map(k=>`<button type="button" class="kpi ${k[3]||''}" data-k="${k[0]}" aria-expanded="${kOpen===k[0]}"><b>${k[1].length}</b><span>${k[2]}</span></button>`).join('');
   const ko=K.find(k=>k[0]===kOpen); $('kdet').hidden=!ko;
   if(ko) $('kdet').innerHTML=`<h3>${esc(ko[2][0].toUpperCase()+ko[2].slice(1))}</h3>`+(ko[1].length?ko[1].map(t=>row(t)).join(''):'<div class="empty">Rien à afficher.</div>');
@@ -388,10 +396,10 @@ function render(){
   // Prioritaires par projet (2026)
   const pg={}; openCur.forEach(t=>(pg[proj(t)]??=[]).push(t));
   const pnames=Object.keys(pg).sort((a,b)=>pg[b].filter(hp).length-pg[a].filter(hp).length||pg[b].length-pg[a].length);
-  $('pp').innerHTML=pnames.length?pnames.map(n=>{const l=pg[n].sort(byPr), top=l.filter(hp), rest=l.length-top.length;
+  $('pp').innerHTML=pnames.length?pnames.map(n=>{const l=pg[n].sort(byPr), top=l.filter(t=>hp(t)&&!isSusp(t)), rest=l.length-top.length;
     return `<div class="col"><h3>${esc(n)} <small>${top.length} prioritaire${top.length>1?'s':''}</small></h3>${top.length?top.map(t=>row(t)).join(''):'<div class="empty">Aucune tâche urgente ou haute.</div>'}${rest?`<div class="empty"><a href="#backlog">${rest>1?`Voir les ${rest} autres tâches`:'Voir l\'autre tâche'} dans le backlog</a></div>`:''}</div>`;}).join(''):'<div class="empty">Aucune tâche ouverte dans Projets 2026.</div>';
-  $('ppd-s').textContent=`${openCur.filter(hp).length} tâches urgentes ou hautes`;
-  renderNext(openCur,t1,hp);
+  $('ppd-s').textContent=`${actCur.filter(hp).length} tâches urgentes ou hautes`;
+  renderNext(actCur,t1,hp);
   // Backlog : 2026 puis 2027
   const cols=arr=>{const g={}; arr.forEach(t=>(g[proj(t)]??=[]).push(t)); const ns=Object.keys(g).sort((a,b)=>g[b].length-g[a].length);
     return ns.length?ns.map(n=>`<div class="col"><h3>${esc(n)} <small>${g[n].length}</small></h3>${g[n].sort(byPr).map(t=>row(t)).join('')}</div>`).join(''):'<div class="empty">Aucune tâche ouverte.</div>';};
@@ -399,6 +407,7 @@ function render(){
   // Alertes
   const notype=open.filter(t=>!t.type), notag=open.filter(t=>!t.tags.length);
   list('al-late',late,{},'Aucune tâche en retard.');
+  $('al-su-n').textContent=susp.length?`${susp.length} tâche${susp.length>1?'s':''}`:''; list('al-susp',susp.sort((a,b)=>(due(a)??9e15)-(due(b)??9e15)),{},'Aucune tâche suspendue.');
   $('al-nt-n').textContent=notype.length?`${notype.length} tâches`:''; list('al-notype',notype.sort(byPr),{},'Toutes les tâches ouvertes ont un type.');
   $('al-ng-n').textContent=notag.length?`${notag.length} tâches`:''; list('al-notag',notag.sort(byPr),{},'Toutes les tâches ouvertes ont une étiquette.');
   const ws=weekStart(), we=new Date(+ws+7*864e5);
@@ -551,9 +560,9 @@ function renderDay(agenda){
   $('allday').innerHTML=ad.length?`<p class="lbl">Sans horaire aujourd'hui</p><ul>${ad.map(t=>`<li style="list-style-color:${tagCol(t)}">${isDone(t)?'<s>':''}${esc(t.name)}${isDone(t)?'</s>':''}${+t.time_estimate?' · '+esc(fmtH(+t.time_estimate/6e4)):''}</span></li>`).join('')}</ul>`:'';
   const used=new Set(agenda.flatMap(t=>t.tags).filter(g=>TAG_COL[g]));
   $('legend').innerHTML=[...used].map(g=>`<span><i style="background:${TAG_COL[g]}"></i>${esc(g)}</span>`).join('')+(agenda.some(t=>!t.tags.some(g=>TAG_COL[g]))?'<span><i style="background:#a7aaa3"></i>sans étiquette</span>':'');
-  const spans=items.map(o=>o.s);
+  const spans=items.filter(o=>!isSusp(o.t)).map(o=>o.s);
   const merged=[]; spans.forEach(([a,b])=>{const l=merged[merged.length-1]; if(l&&a<=l[1]) l[1]=Math.max(l[1],b); else merged.push([a,b]);});
-  const busy=merged.reduce((n,[a,b])=>n+(b-a)/M,0)+ad.reduce((n,t)=>n+(+t.time_estimate||0)/M,0), cls=busy>480?'over':busy>=420?'full':'';
+  const busy=merged.reduce((n,[a,b])=>n+(b-a)/M,0)+ad.filter(t=>!isSusp(t)).reduce((n,t)=>n+(+t.time_estimate||0)/M,0), cls=busy>480?'over':busy>=420?'full':'';
   const el=$('load'); el.className='load '+cls;
   el.innerHTML=`${esc(fmtH(busy))} planifiées sur 8h <span>· ${busy>480?'surchargée de '+esc(fmtH(busy-480)):busy>=420?'journée complète':'reste '+esc(fmtH(480-busy))+' à planifier'}</span>`;
   $('gauge').className='gauge '+cls; $('gauge').firstChild.style.width=Math.min(100,busy/480*100)+'%';
@@ -569,7 +578,7 @@ function renderDay(agenda){
   h+=inView.map(o=>{const {t}=o,[a,b]=o.s, top=Math.max(0,y(a)), ht=Math.max(22,y(Math.min(b,v1))-top-2);
     const url=/^https:\/\//.test(t.url||'')?t.url:'#';
     const c=tagCol(t);
-    return `<div class="ev ${inWork(a)&&inWork(b)?'':'out'} ${isDone(t)?'done':''}" style="border-left-color:${c};background:color-mix(in srgb,${c} 24%,var(--zone));top:${top}px;height:${ht}px;left:calc(48px + (100% - 52px)*${o.lane}/${nl});right:auto;width:calc((100% - 52px)/${nl} - 2px)" title="${esc(hm(a)+'–'+hm(b)+' '+t.name)}"><em>${esc(hm(a))}${t.start_date?'':' ≈'}</em><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div>`;}).join('');
+    return `<div class="ev ${inWork(a)&&inWork(b)?'':'out'} ${isDone(t)?'done':''} ${isSusp(t)?'susp':''}" style="border-left-color:${c};background:${isSusp(t)?'var(--zone)':`color-mix(in srgb,${c} 24%,var(--zone))`};top:${top}px;height:${ht}px;left:calc(48px + (100% - 52px)*${o.lane}/${nl});right:auto;width:calc((100% - 52px)/${nl} - 2px)" title="${esc(hm(a)+'–'+hm(b)+' '+t.name)}"><em>${esc(hm(a))}${t.start_date?'':' ≈'}</em><a href="${esc(url)}" target="_blank" rel="noopener">${esc(t.name)}</a></div>`;}).join('');
   if(+now()>=v0&&+now()<=v1) h+=`<div class="now" style="top:${y(+now())}px" title="Maintenant"></div>`;
   const cal=$('cal'); cal.style.height=y(v1)+'px'; cal.innerHTML=h;
   $('outside').innerHTML=outside.length?`<p class="lbl">Hors horaires</p><ul>${outside.map(o=>`<li>${esc(hm(o.s[1]))} · ${esc(o.t.name)}</li>`).join('')}</ul>`:'';
@@ -603,7 +612,7 @@ async function load(){
       // project_ids = dossiers dans l'API v2 (le paramètre folder_ids n'existe pas sur cet endpoint)
       const j=await api(`/team/${TEAM}/task?${q}`); all=all.concat(j.tasks||[]); last=j.last_page===true||(j.tasks||[]).length<100; page++; }
     if(!userName){ try{ const u=await api('/user'); userName=u.user?.username||''; }catch{} }
-    const allN=all.map(norm).filter(t=>FOLDERS[folderOf(t)]); const isSyn=t=>/^synth[eè]se hebdo/i.test(t.name); synths=allN.filter(isSyn); tasks=allN.filter(t=>!isSyn(t)); loadedAt=new Date(); showLogin(false); say('');
+    const allN=all.map(norm).filter(t=>FOLDERS[folderOf(t)]); const isSyn=t=>/^synth[eè]se hebdo/i.test(t.name); synths=allN.filter(isSyn); tasks=allN.filter(t=>!isSyn(t)&&!isCancel(t)); loadedAt=new Date(); showLogin(false); say('');
     $('fresh').textContent='Données ClickUp de '+hm(loadedAt); render();
   }catch(e){ if(e.status===401){store.set('');token='';showLogin(true);$('l-err').textContent=explain(e);} else say(explain(e)); $('fresh').textContent='Échec du chargement'; }
 }
