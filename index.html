@@ -191,7 +191,7 @@ table.rep tfoot td{color:var(--mut);font-size:13px;padding:4px 8px}table.rep tfo
     <div><p class="lbl">Créneaux libres restants</p><div id="free"></div></div>
   </aside>
   <div class="mainc">
-  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 29/12 10h00</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
+  <div class="fresh"><span class="sub" style="display:inline" title="Version de la page">v. 31/12 11h00</span> <span id="fresh">Connexion à ClickUp…</span><button class="btn ghost addtog" id="addtog" type="button" aria-expanded="true">Masquer l'ajout</button><button class="btn ghost" id="refresh" type="button">Actualiser</button><button class="btn ghost" id="logout" type="button">Se déconnecter</button></div>
 
   <form class="add" id="add" autocomplete="off">
     <label class="wide">Nouvelle tâche<input id="f-name" required placeholder="Ex. Relancer Thomas sur le webhook"></label>
@@ -223,7 +223,7 @@ table.rep tfoot td{color:var(--mut);font-size:13px;padding:4px 8px}table.rep tfo
       <div class="nextbar"><button class="btn" id="next-go" type="button">Planifier la sélection</button><span class="sub" style="display:inline" id="next-msg">Les tâches choisies prennent la date de la prochaine journée dans ClickUp, en gardant leur horaire s'il y en a un.</span></div>
     </div>
   </section>
-  <section data-view="backlog" hidden><h2 class="fold">Projets 2026</h2><div class="cols" id="cols"></div><h2 class="fold" style="margin-top:28px">Projets 2027</h2><div class="cols" id="cols27"></div></section>
+  <section data-view="backlog" hidden><h2 class="fold" id="bl-h1">Projets 2026</h2><div class="cols" id="cols"></div><h2 class="fold" id="bl-h2" style="margin-top:28px">Projets 2027</h2><div class="cols" id="cols27"></div></section>
   <section data-view="alertes" hidden>
     <div class="grid3">
       <div class="panel"><h2>En retard</h2><div id="al-late"></div></div>
@@ -265,7 +265,7 @@ const TYPE_NAMES=['Congé','Conception','Evaluation','Suivi dev','Suivi recette'
 const TYPE_FIELD={
  '901516620957':{id:'da9b8682-dc17-4391-9790-8fe95b681b17',opts:['2267d72e-593c-48c0-b80a-a941b9165953','cfded60e-7a06-47ed-927d-15e12fbcef3f','83e2625e-faf7-4a2e-946a-1a42c29567c7','f0166f96-e9c8-46a8-bafd-e431b0d85eb7','95d3757c-fcf7-4644-ba2c-05c3128bd384','8abdede2-5031-4282-810b-b9e2ae6cf6d2']},
  '1200690000012573':{id:'97b15dc2-474c-453f-b024-6f93aa190b51',opts:['caf0e9e7-7cbd-4756-89e6-b7126354c162','e2394df9-f08b-4a7d-9cf3-2e4bdb39388b','1e956409-7a66-4789-b8a3-7e85db07e781','e3ac97ee-200d-4174-aae3-199dedbb76f1','a4fb9155-ab20-46ce-8e66-f5bd2694bec4','50126cc4-89c7-4598-baee-b78234cb1835']}};
-const LISTS=[['901524651932','Padawan','2026'],['901524228226','R2D2','2026'],['901524229256','Transverse','2026'],['901524320944','Autres projets BL','2026'],['1200690000017951','Résumés','2026'],['1200690000017946','Padawan','2027'],['1200690000017945','R2D2','2027'],['1200690000017926','Transverse','2027'],['901524227986','NMDP','2027'],['1200690000007140','Code promo','2027'],['1200690000007141','Reco ACPR','2027'],['1200690000017944','Résumés','2027']];
+const LISTS=[['901524651932','Padawan','2026'],['901524228226','R2D2','2026'],['901524229256','Transverse','2026'],['901524320944','Autres projets BL','2026'],['1200690000017951','Résumés','2026'],['1200690000017946','Padawan','2027'],['1200690000017945','R2D2','2027'],['1200690000017926','Transverse','2027'],['1200690000020200','Autres projets BL','2027'],['901524227986','NMDP','2027'],['1200690000007140','Code promo','2027'],['1200690000007141','Reco ACPR','2027'],['1200690000017944','Résumés','2027']];
 const LIST_FOLDER=Object.fromEntries(LISTS.map(l=>[l[0],l[2]==='2026'?'901516620957':'1200690000012573']));
 const PR_ORD={urgent:0,high:1,normal:2,low:3}, PR_FR={urgent:'Urgente',high:'Haute',normal:'Normale',low:'Basse'}, PR_NUM={urgent:1,high:2,normal:3,low:4};
 const NEXT={'à faire':'en cours','en cours':'achevé','achevé':'à faire','suspendu':'en cours'};
@@ -316,7 +316,8 @@ const fmtH=min=>{const h=Math.floor(min/60), m=Math.round(min%60); return h+'h'+
 const proj=t=>t.list?.name||'—';
 
 $('today').textContent=now().toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
-$('f-list').innerHTML=['2026','2027'].map(y=>`<optgroup label="Projets ${y}">`+LISTS.filter(l=>l[2]===y).map(l=>`<option value="${l[0]}">${esc(l[1])}</option>`).join('')+'</optgroup>').join('');
+// À partir du 01/01/2027, les nouvelles tâches vont uniquement dans Projets 2027
+$('f-list').innerHTML=(now().getFullYear()>=2027?['2027']:['2026','2027']).map(y=>`<optgroup label="Projets ${y}">`+LISTS.filter(l=>l[2]===y).map(l=>`<option value="${l[0]}">${esc(l[1])}</option>`).join('')+'</optgroup>').join('');
 $('f-list').value=(now().getFullYear()>=2027)?'1200690000017946':'901524651932';
 $('f-type').innerHTML='<option value="">—</option>'+TYPE_NAMES.map(n=>`<option>${esc(n)}</option>`).join('');
 
@@ -377,10 +378,10 @@ let kOpen='';
 function render(){
   const t0=dayStart(now()), t1=new Date(+t0+864e5), open=tasks.filter(t=>!isDone(t));
   const F26='901516620957', in26=t=>folderOf(t)===F26, hp=t=>t.priority==='urgent'||t.priority==='high';
-  // « Ma journée » ne montre que Projets 2026 ; 2027 reste dans le backlog, les alertes et la semaine
-  const cur=tasks.filter(in26), openCur=cur.filter(t=>!isDone(t)), actCur=openCur.filter(t=>!isSusp(t)), susp=open.filter(isSusp);
+  // « Ma journée » et la semaine couvrent Projets 2026 et Projets 2027 (bascule du 31/12/2026)
+  const cur=tasks, openCur=cur.filter(t=>!isDone(t)), actCur=openCur.filter(t=>!isSusp(t)), susp=open.filter(isSusp);
   const agenda=cur.filter(t=>when(t)&&when(t)>=t0&&when(t)<t1).sort((a,b)=>when(a)-when(b));
-  const late=open.filter(t=>!isSusp(t)&&due(t)&&due(t)<t0).sort((a,b)=>due(a)-due(b)), lateCur=late.filter(in26);
+  const late=open.filter(t=>!isSusp(t)&&due(t)&&due(t)<t0).sort((a,b)=>due(a)-due(b)), lateCur=late;
   // Actions prioritaires : urgente ou haute, prévues aujourd'hui ou en retard
   const prioToday=actCur.filter(t=>hp(t)&&due(t)&&due(t)<t1).sort(byPr);
   const timed=agenda.filter(t=>!allDay(t)), leftSlots=timed.filter(t=>!isDone(t)&&(span(t)?.[1]??0)>=+now());
@@ -397,13 +398,16 @@ function render(){
   const pg={}; openCur.forEach(t=>(pg[proj(t)]??=[]).push(t));
   const pnames=Object.keys(pg).sort((a,b)=>pg[b].filter(hp).length-pg[a].filter(hp).length||pg[b].length-pg[a].length);
   $('pp').innerHTML=pnames.length?pnames.map(n=>{const l=pg[n].sort(byPr), top=l.filter(t=>hp(t)&&!isSusp(t)), rest=l.length-top.length;
-    return `<div class="col"><h3>${esc(n)} <small>${top.length} prioritaire${top.length>1?'s':''}</small></h3>${top.length?top.map(t=>row(t)).join(''):'<div class="empty">Aucune tâche urgente ou haute.</div>'}${rest?`<div class="empty"><a href="#backlog">${rest>1?`Voir les ${rest} autres tâches`:'Voir l\'autre tâche'} dans le backlog</a></div>`:''}</div>`;}).join(''):'<div class="empty">Aucune tâche ouverte dans Projets 2026.</div>';
+    return `<div class="col"><h3>${esc(n)} <small>${top.length} prioritaire${top.length>1?'s':''}</small></h3>${top.length?top.map(t=>row(t)).join(''):'<div class="empty">Aucune tâche urgente ou haute.</div>'}${rest?`<div class="empty"><a href="#backlog">${rest>1?`Voir les ${rest} autres tâches`:'Voir l\'autre tâche'} dans le backlog</a></div>`:''}</div>`;}).join(''):'<div class="empty">Aucune tâche ouverte.</div>';
   $('ppd-s').textContent=`${actCur.filter(hp).length} tâches urgentes ou hautes`;
   renderNext(actCur,t1,hp);
   // Backlog : 2026 puis 2027
   const cols=arr=>{const g={}; arr.forEach(t=>(g[proj(t)]??=[]).push(t)); const ns=Object.keys(g).sort((a,b)=>g[b].length-g[a].length);
     return ns.length?ns.map(n=>`<div class="col"><h3>${esc(n)} <small>${g[n].length}</small></h3>${g[n].sort(byPr).map(t=>row(t)).join('')}</div>`).join(''):'<div class="empty">Aucune tâche ouverte.</div>';};
-  $('cols').innerHTML=cols(open.filter(in26)); $('cols27').innerHTML=cols(open.filter(t=>!in26(t)));
+  // Backlog : l'année en cours d'abord (2027 à partir du 01/01/2027)
+  const y27=now().getFullYear()>=2027, b26=cols(open.filter(in26)), b27=cols(open.filter(t=>!in26(t)));
+  $('bl-h1').textContent=y27?'Projets 2027':'Projets 2026'; $('bl-h2').textContent=y27?'Projets 2026':'Projets 2027';
+  $('cols').innerHTML=y27?b27:b26; $('cols27').innerHTML=y27?b26:b27;
   // Alertes
   const notype=open.filter(t=>!t.type), notag=open.filter(t=>!t.tags.length);
   list('al-late',late,{},'Aucune tâche en retard.');
@@ -413,8 +417,8 @@ function render(){
   const ws=weekStart(), we=new Date(+ws+7*864e5);
   const doneWk=tasks.filter(t=>isDone(t)&&+t.date_closed>=ws&&+t.date_closed<we);
   $('n-jour').textContent=meetLeft.length; $('n-backlog').textContent=open.length; $('n-alertes').textContent=late.length+notype.length+notag.length; $('n-semaine').textContent=doneWk.length;
-  // Semaine : Projets 2026 sans la liste Résumés
-  const RESUMES=['1200690000017951','1200690000017944'], wkT=tasks.filter(t=>in26(t)&&!RESUMES.includes(t.list?.id)), wkOpen=wkT.filter(t=>!isDone(t)), wkDone=doneWk.filter(t=>wkT.includes(t)), wkLate=late.filter(t=>wkT.includes(t));
+  // Semaine : les deux dossiers, sans les listes Résumés
+  const RESUMES=['1200690000017951','1200690000017944'], wkT=tasks.filter(t=>!RESUMES.includes(t.list?.id)), wkOpen=wkT.filter(t=>!isDone(t)), wkDone=doneWk.filter(t=>wkT.includes(t)), wkLate=late.filter(t=>wkT.includes(t));
   $('wk-range').textContent=`${dfr(ws)} – ${dfr(+we-1)}`;
   $('wk-kpis').innerHTML=[[wkDone.length,'achevées cette semaine'],[wkOpen.length,'restent ouvertes'],[wkLate.length,'en retard',wkLate.length?'hot':''],[new Set(wkDone.map(t=>t.type).filter(Boolean)).size,'types couverts']].map(k=>`<div class="kpi ${k[2]||''}" style="cursor:default"><b>${k[0]}</b><span>${k[1]}</span></div>`).join('');
   const P={}; wkT.forEach(t=>{const p=(P[proj(t)]??={d:0,o:0}); if(isDone(t)){if(wkDone.includes(t))p.d++}else p.o++});
